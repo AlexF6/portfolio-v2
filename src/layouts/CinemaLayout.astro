@@ -1,0 +1,174 @@
+---
+import '../styles/global.css';
+import { PROFILE } from '../data/portfolio';
+
+export interface Props {
+  title: string;
+  description?: string;
+  currentRoute?: 'home' | 'cover-studio' | 'clips';
+}
+
+const {
+  title,
+  description = `${PROFILE.name} — ${PROFILE.role}. Real-time Rust audio, local ONNX/Vulkan AI pipelines, and interactive WebGL web craft.`,
+  currentRoute = 'home',
+} = Astro.props;
+
+const isHome = currentRoute === 'home';
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#060708" />
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body class="bg-[var(--bg-obsidian)] text-[var(--ink-bone)]">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-[var(--ink-bone)] focus:text-[var(--bg-obsidian)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold"
+    >
+      Skip to main content
+    </a>
+
+    <!-- Top Precision HUD Bar (matches Overdrive Comp 3) -->
+    <header
+      class="sticky top-0 z-40 bg-[var(--bg-obsidian)]/92 backdrop-blur-sm border-b border-[var(--border-subtle)]"
+    >
+      <div
+        class="px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-4 font-mono-hud text-[0.72rem] sm:text-xs tracking-[0.06em] uppercase"
+      >
+        <a
+          href="/"
+          class="flex items-center gap-2 text-[var(--ink-bone)] hover:text-white truncate"
+        >
+          <span class="font-semibold">{PROFILE.shortName}</span>
+          <span class="hidden md:inline text-[var(--ink-muted)]">/</span>
+          <span class="hidden md:inline text-[var(--ink-silver)]">{PROFILE.role}</span>
+        </a>
+
+        <nav aria-label="Primary navigation" class="flex items-center gap-3 sm:gap-5 shrink-0">
+          <button
+            id="show-code-toggle"
+            type="button"
+            aria-pressed="false"
+            class="text-[var(--ink-bone)] hover:text-[var(--accent-amber)] transition-colors cursor-pointer"
+          >
+            [ SHOW CODE ]
+          </button>
+
+          <span class="hidden sm:inline text-[var(--ink-muted)]" aria-hidden="true">·</span>
+          <a
+            href={isHome ? '#work' : '/#work'}
+            class="hidden sm:inline text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
+          >
+            WORK
+          </a>
+
+          <span class="hidden sm:inline text-[var(--ink-muted)]" aria-hidden="true">·</span>
+          <a
+            href={isHome ? '#experience' : '/#experience'}
+            class="hidden sm:inline text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
+          >
+            EXPERIENCE
+          </a>
+
+          <span class="hidden sm:inline text-[var(--ink-muted)]" aria-hidden="true">·</span>
+          <a
+            href={isHome ? '#contact' : '/#contact'}
+            class="text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
+          >
+            CONTACT
+          </a>
+        </nav>
+      </div>
+
+      <!-- Developer X-Ray Live Telemetry Strip (visible when [ SHOW CODE ] is active) -->
+      <div
+        id="xray-telemetry-bar"
+        class="hidden items-center justify-between flex-wrap gap-3 px-4 sm:px-6 lg:px-8 py-2 bg-[#14120c] border-t border-[var(--accent-amber)]/40 font-mono-hud text-[0.7rem] text-[var(--accent-amber)]"
+      >
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span>X-RAY ACTIVE</span>
+          <span>STACK: ASTRO 5 · TAILWIND V4 · THREE.JS WEBGL2</span>
+          <span id="xray-viewport">VIEWPORT: --</span>
+          <span id="xray-webgl-stats">PARTICLES: 4,800 · SHADER: GLSL MORPH</span>
+        </div>
+        <button
+          id="xray-close-btn"
+          type="button"
+          class="underline hover:text-white cursor-pointer"
+        >
+          EXIT [ SHOW CODE ]
+        </button>
+      </div>
+    </header>
+
+    <main id="main-content" class="min-w-0">
+      <slot />
+    </main>
+
+    <span id="copy-status-live" role="status" aria-live="polite" class="sr-only"></span>
+
+    <script>
+      const showCodeBtn = document.getElementById('show-code-toggle');
+      const xrayCloseBtn = document.getElementById('xray-close-btn');
+      const xrayViewport = document.getElementById('xray-viewport');
+
+      const updateViewportLabel = () => {
+        if (xrayViewport) {
+          xrayViewport.textContent = `VIEWPORT: ${window.innerWidth}×${window.innerHeight}px · DPR ${Math.min(window.devicePixelRatio || 1, 2)}`;
+        }
+      };
+
+      const setShowCode = (enabled: boolean) => {
+        document.body.classList.toggle('show-code', enabled);
+        if (showCodeBtn) {
+          showCodeBtn.setAttribute('aria-pressed', String(enabled));
+          showCodeBtn.textContent = enabled ? '[ HIDE CODE ]' : '[ SHOW CODE ]';
+          showCodeBtn.classList.toggle('text-[var(--accent-amber)]', enabled);
+        }
+        if (enabled) updateViewportLabel();
+      };
+
+      showCodeBtn?.addEventListener('click', () => {
+        setShowCode(!document.body.classList.contains('show-code'));
+      });
+
+      xrayCloseBtn?.addEventListener('click', () => setShowCode(false));
+      window.addEventListener('resize', updateViewportLabel, { passive: true });
+
+      // Global clipboard copy for all Copy Email triggers
+      const liveRegion = document.getElementById('copy-status-live');
+      document.querySelectorAll<HTMLButtonElement>('[data-copy-email]').forEach((btn) => {
+        const original = btn.textContent?.trim() || 'COPY EMAIL';
+        btn.addEventListener('click', async () => {
+          const email = btn.getAttribute('data-copy-email');
+          if (!email) return;
+          try {
+            await navigator.clipboard.writeText(email);
+            btn.textContent = 'COPIED';
+            if (liveRegion) liveRegion.textContent = 'Email copied to clipboard.';
+            window.setTimeout(() => {
+              btn.textContent = original;
+              if (liveRegion) liveRegion.textContent = '';
+            }, 2200);
+          } catch {
+            window.location.href = `mailto:${email}`;
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
