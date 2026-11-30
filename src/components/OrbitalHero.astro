@@ -1,0 +1,381 @@
+---
+import { PROFILE, COVER_STUDIO, CLIPS_STUDIO } from '../data/portfolio';
+---
+
+<section
+  id="stage-shell"
+  aria-label="Interactive 3D showcase stage"
+  class="px-3 sm:px-5 pt-3"
+  data-code-tag="THREE.JS · ORBITAL TORUS + 4,800 GLSL PARTICLES"
+>
+  <div
+    id="orbital-stage"
+    class="cinema-frame relative overflow-hidden bg-[var(--bg-obsidian)] min-h-[580px] sm:min-h-[650px] lg:h-[calc(100svh-8.75rem)] lg:max-h-[820px] flex flex-col justify-between"
+  >
+    <!-- Live Three.js WebGL2 Canvas -->
+    <canvas
+      id="orbital-canvas"
+      class="absolute inset-0 w-full h-full block"
+      aria-hidden="true"
+    ></canvas>
+
+    <!-- Static Geometric SVG Fallback (only revealed if WebGL fails or context is lost) -->
+    <div
+      id="orbital-fallback"
+      hidden
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 flex items-center justify-center"
+    >
+      <svg viewBox="0 0 600 600" class="w-[min(78vw,460px)] h-auto opacity-45" fill="none">
+        <ellipse cx="300" cy="300" rx="220" ry="125" transform="rotate(-28 300 300)" stroke="#F5F5F2" stroke-width="1" />
+        <ellipse cx="300" cy="300" rx="215" ry="145" transform="rotate(34 300 300)" stroke="#F5F5F2" stroke-opacity="0.55" stroke-width="1" />
+        <circle cx="300" cy="300" r="158" stroke="#F5F5F2" stroke-opacity="0.35" stroke-dasharray="3 6" stroke-width="1.2" />
+        <circle cx="300" cy="300" r="108" stroke="#F5F5F2" stroke-opacity="0.28" stroke-dasharray="2 5" stroke-width="1" />
+      </svg>
+    </div>
+
+    <!-- Subtle radial vignette so corner HUDs stay razor-sharp -->
+    <div
+      class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,transparent_28%,rgba(6,7,8,0.68)_100%)]"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Standard Hero Overlay (fades cleanly when ENTER 3D EXPERIENCE is active) -->
+    <div id="hero-standard-ui" class="hero-standard-ui relative z-10 flex-1 flex flex-col justify-between p-5 sm:p-8 lg:p-10">
+      <div class="flex-1 relative flex items-center justify-center">
+        <!-- Left Flanking Monograph Card: 01 Cover Studio -->
+        <a
+          href={COVER_STUDIO.href}
+          data-morph-hover="cover-studio"
+          class="flank-card hidden lg:block absolute left-0 top-1/2 -translate-y-1/2 w-[238px] xl:w-[264px] p-5 text-left group"
+          data-code-tag="HOVER · MORPH HARMONIC"
+        >
+          <span class="block font-mono-hud text-sm text-[var(--ink-silver)]">01 /</span>
+          <span
+            class="mt-1.5 block text-base font-bold tracking-[-0.015em] text-[var(--ink-bone)] group-hover:text-white"
+          >
+            {COVER_STUDIO.title}
+          </span>
+          <p class="mt-2 text-xs leading-relaxed text-[var(--ink-silver)]">
+            Rust Lock-Free Audio · ONNX DirectML · 6-Stem Separation
+          </p>
+        </a>
+
+        <!-- Monumental Centerpiece Display Identity -->
+        <div class="text-center select-none pointer-events-none px-2">
+          <h1
+            class="font-display font-extrabold uppercase text-[var(--ink-bone)] tracking-[-0.03em] leading-[0.94] text-[clamp(2.55rem,7vw,5.85rem)] drop-shadow-[0_4px_24px_rgba(6,7,8,0.85)]"
+          >
+            ALEXSANDER<br />GONZÁLEZ
+          </h1>
+          <p class="mt-4 md:hidden font-mono-hud text-[0.72rem] tracking-[0.06em] uppercase text-[var(--ink-silver)]">
+            {PROFILE.role}
+          </p>
+        </div>
+
+        <!-- Right Flanking Monograph Card: 02 Clips -->
+        <a
+          href={CLIPS_STUDIO.href}
+          data-morph-hover="clips"
+          class="flank-card hidden lg:block absolute right-0 top-1/2 -translate-y-1/2 w-[238px] xl:w-[264px] p-5 text-left group"
+          data-code-tag="HOVER · MORPH 9:16 PRISM"
+        >
+          <span class="block font-mono-hud text-sm text-[var(--ink-silver)]">02 /</span>
+          <span
+            class="mt-1.5 block text-base font-bold tracking-[-0.015em] text-[var(--ink-bone)] group-hover:text-white"
+          >
+            {CLIPS_STUDIO.title}
+          </span>
+          <p class="mt-2 text-xs leading-relaxed text-[var(--ink-silver)]">
+            <span class="font-mono-hud text-[var(--accent-amber)] font-medium">~8×</span> Realtime Vulkan · YuNet ONNX Smart Crop · FFmpeg
+          </p>
+        </a>
+      </div>
+
+      <!-- Center Action Pills + Bottom Corner Precision HUDs -->
+      <div class="space-y-6">
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button
+            id="enter-3d-btn"
+            type="button"
+            class="pill-bone px-6 py-3 font-mono-hud text-xs font-semibold tracking-[0.05em] uppercase cursor-pointer"
+          >
+            ENTER 3D EXPERIENCE
+          </button>
+
+          <a
+            href="#work"
+            class="pill-ghost px-6 py-3 font-mono-hud text-xs tracking-[0.05em] uppercase"
+          >
+            SKIP TO CASE STUDIES
+          </a>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 font-mono-hud text-[0.72rem] tracking-[0.06em] uppercase">
+          <div class="flex items-center gap-2.5 text-[var(--ink-silver)]">
+            <span>MEDELLÍN · AVAILABLE FOR ROLES</span>
+            <span
+              class="inline-block w-2 h-2 rounded-full bg-[var(--accent-amber)]"
+              aria-hidden="true"
+            ></span>
+          </div>
+
+          <div class="flex items-center gap-2.5 text-[var(--ink-silver)]">
+            <span id="hud-webgl">WEBGL2</span>
+            <span class="text-[var(--ink-muted)]" aria-hidden="true">·</span>
+            <span id="hud-fps" class="text-[var(--accent-amber)] font-medium">60 FPS</span>
+            <span class="text-[var(--ink-muted)]" aria-hidden="true">·</span>
+            <button
+              type="button"
+              data-copy-email={PROFILE.email}
+              class="text-[var(--ink-bone)] hover:text-[var(--accent-amber)] transition-colors cursor-pointer"
+            >
+              COPY EMAIL
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive 3D Experience HUD (appears when ENTER 3D EXPERIENCE is clicked) -->
+    <div
+      id="experience-hud"
+      aria-hidden="true"
+      inert
+      class="absolute inset-0 z-20 p-5 sm:p-8 flex flex-col justify-between pointer-events-none"
+    >
+      <div class="flex items-center justify-between gap-4 pointer-events-auto">
+        <span class="font-mono-hud text-xs tracking-[0.06em] uppercase text-[var(--accent-amber)]">
+          3D INTERACTIVE ORBIT · DRAG TO ROTATE
+        </span>
+
+        <button
+          id="exit-3d-btn"
+          type="button"
+          class="pill-ghost px-4 py-2 font-mono-hud text-xs tracking-[0.05em] uppercase cursor-pointer"
+        >
+          EXIT 3D [ ESC ]
+        </button>
+      </div>
+
+      <div class="pointer-events-auto flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="flank-card p-5 max-w-md">
+          <p id="exp-waypoint-title" class="font-display text-lg font-bold text-[var(--ink-bone)]">
+            00 / ORBITAL CORE
+          </p>
+          <p id="exp-waypoint-desc" class="mt-1.5 text-xs leading-relaxed text-[var(--ink-silver)]">
+            Drag anywhere on the stage to orbit the wireframe torus and perturb the 4,800-particle GLSL field. Select a flagship formation below to morph the geometry live.
+          </p>
+          <a
+            id="exp-waypoint-link"
+            href="#work"
+            hidden
+            class="mt-3 items-center gap-2 font-mono-hud text-xs text-[var(--accent-amber)] hover:underline"
+          >
+            <span>OPEN CASE STUDY</span>
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </a>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Morph 3D formation"
+          class="flex flex-wrap gap-2"
+        >
+          <button
+            type="button"
+            data-exp-morph="orbital"
+            aria-pressed="true"
+            class="arch-node px-3.5 py-2 font-mono-hud text-xs uppercase cursor-pointer"
+          >
+            00 Orbital
+          </button>
+          <button
+            type="button"
+            data-exp-morph="cover-studio"
+            aria-pressed="false"
+            class="arch-node px-3.5 py-2 font-mono-hud text-xs uppercase cursor-pointer"
+          >
+            01 Cover Studio
+          </button>
+          <button
+            type="button"
+            data-exp-morph="clips"
+            aria-pressed="false"
+            class="arch-node px-3.5 py-2 font-mono-hud text-xs uppercase cursor-pointer"
+          >
+            02 Clips 9:16
+          </button>
+          <button
+            type="button"
+            data-exp-morph="web-craft"
+            aria-pressed="false"
+            class="arch-node px-3.5 py-2 font-mono-hud text-xs uppercase cursor-pointer"
+          >
+            03 Web Craft
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Flagship Quick Access Cards (below framed 3D stage on <lg) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 lg:hidden">
+    <a href={COVER_STUDIO.href} class="flank-card p-4 block">
+      <span class="font-mono-hud text-xs text-[var(--ink-silver)]">01 /</span>
+      <span class="block mt-1 font-bold text-sm text-[var(--ink-bone)]">{COVER_STUDIO.title}</span>
+      <span class="block mt-1 text-xs text-[var(--ink-silver)]">Rust Lock-Free Audio · ONNX DirectML</span>
+    </a>
+    <a href={CLIPS_STUDIO.href} class="flank-card p-4 block">
+      <span class="font-mono-hud text-xs text-[var(--ink-silver)]">02 /</span>
+      <span class="block mt-1 font-bold text-sm text-[var(--ink-bone)]">{CLIPS_STUDIO.title}</span>
+      <span class="block mt-1 text-xs text-[var(--ink-silver)]">
+        <span class="font-mono-hud text-[var(--accent-amber)]">~8×</span> Realtime Vulkan · YuNet Smart Crop
+      </span>
+    </a>
+  </div>
+</section>
+
+<script>
+  import { mountOrbitalStage, type MorphTarget } from '../scripts/orbitalStage';
+
+  const canvas = document.getElementById('orbital-canvas') as HTMLCanvasElement | null;
+  const stage = document.getElementById('orbital-stage');
+  const fallbackEl = document.getElementById('orbital-fallback');
+  const standardUi = document.getElementById('hero-standard-ui') as (HTMLElement & { inert: boolean }) | null;
+  const enterBtn = document.getElementById('enter-3d-btn') as HTMLButtonElement | null;
+  const hudFps = document.getElementById('hud-fps');
+  const hudWebgl = document.getElementById('hud-webgl');
+  const xrayWebglStats = document.getElementById('xray-webgl-stats');
+
+  const activateStaticFallback = () => {
+    if (fallbackEl) fallbackEl.hidden = false;
+    if (canvas) canvas.hidden = true;
+    if (enterBtn) enterBtn.hidden = true;
+    if (hudWebgl) hudWebgl.textContent = 'STATIC';
+    if (hudFps) hudFps.textContent = 'FALLBACK';
+    if (xrayWebglStats) xrayWebglStats.textContent = 'WEBGL UNAVAILABLE · SVG GEOMETRIC FALLBACK';
+  };
+
+  if (canvas && stage) {
+    const controller = mountOrbitalStage(canvas, stage, (telemetry) => {
+      if (hudWebgl) hudWebgl.textContent = telemetry.webglVersion;
+      if (hudFps) hudFps.textContent = telemetry.fps === null ? 'REDUCED MOTION' : `${telemetry.fps} FPS`;
+      if (xrayWebglStats) {
+        const rate = telemetry.fps === null ? 'STATIC FRAME' : `${telemetry.fps} FPS`;
+        xrayWebglStats.textContent = `${telemetry.webglVersion} · ${rate} · ${telemetry.particleCount.toLocaleString()} PARTICLES · MODE: ${telemetry.target.toUpperCase()}`;
+      }
+    });
+
+    if (!controller) {
+      activateStaticFallback();
+    } else {
+      canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        controller.destroy();
+        activateStaticFallback();
+      });
+
+      window.addEventListener('pagehide', () => controller.destroy(), { once: true });
+
+      // Hovering flanking cards morphs the 3D particle lattice live
+      document.querySelectorAll<HTMLElement>('[data-morph-hover]').forEach((el) => {
+        const target = el.getAttribute('data-morph-hover') as MorphTarget | null;
+        if (!target) return;
+        el.addEventListener('pointerenter', () => {
+          if (!document.body.classList.contains('experience-3d')) {
+            controller.setMorphTarget(target);
+          }
+        });
+        el.addEventListener('pointerleave', () => {
+          if (!document.body.classList.contains('experience-3d')) {
+            controller.setMorphTarget('orbital');
+          }
+        });
+      });
+
+      const exitBtn = document.getElementById('exit-3d-btn');
+      const expHud = document.getElementById('experience-hud') as (HTMLElement & { inert: boolean }) | null;
+      const expTitle = document.getElementById('exp-waypoint-title');
+      const expDesc = document.getElementById('exp-waypoint-desc');
+      const expLink = document.getElementById('exp-waypoint-link') as HTMLAnchorElement | null;
+      const morphBtns = document.querySelectorAll<HTMLButtonElement>('[data-exp-morph]');
+
+      const waypointCopy: Record<MorphTarget, { title: string; desc: string; href: string | null }> = {
+        orbital: {
+          title: '00 / ORBITAL CORE',
+          desc: 'Drag anywhere on the stage to orbit the wireframe torus and perturb the GLSL particle field. Pick a project formation to morph live.',
+          href: null,
+        },
+        'cover-studio': {
+          title: '01 / COVER STUDIO — HARMONIC RESONANCE',
+          desc: 'Standing-wave acoustic lattice representing 6-stem ONNX DirectML separation (htdemucs_6s + Basic Pitch) and lock-free Rust WASAPI/ASIO audio.',
+          href: '/projects/cover-studio',
+        },
+        clips: {
+          title: '02 / CLIPS — 9:16 TRACKING PRISM',
+          desc: 'Vertical 9:16 framing prism with centered YuNet ONNX speaker-tracking reticle, powered locally at ~8× realtime via whisper.cpp Vulkan.',
+          href: '/projects/clips',
+        },
+        'web-craft': {
+          title: '03 / WEB CRAFT — SPATIAL CONSTELLATION',
+          desc: 'Expanded geodesic field reflecting interactive Astro + Three.js & editorial storefront interfaces (SPOT-AI and NANA Beauty).',
+          href: '/#web-craft',
+        },
+      };
+
+      const applyWaypointUi = (next: MorphTarget) => {
+        morphBtns.forEach((b) => {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-exp-morph') === next));
+        });
+        const info = waypointCopy[next];
+        if (expTitle) expTitle.textContent = info.title;
+        if (expDesc) expDesc.textContent = info.desc;
+        if (expLink) {
+          if (info.href) {
+            expLink.href = info.href;
+            expLink.hidden = false;
+            expLink.classList.add('inline-flex');
+          } else {
+            expLink.hidden = true;
+            expLink.classList.remove('inline-flex');
+          }
+        }
+      };
+
+      const setExperience = (active: boolean) => {
+        document.body.classList.toggle('experience-3d', active);
+        if (expHud) {
+          expHud.setAttribute('aria-hidden', String(!active));
+          expHud.inert = !active;
+        }
+        if (standardUi) {
+          standardUi.setAttribute('aria-hidden', String(active));
+          standardUi.inert = active;
+        }
+        controller.setExperienceMode(active);
+        if (!active) applyWaypointUi('orbital');
+      };
+
+      enterBtn?.addEventListener('click', () => setExperience(true));
+      exitBtn?.addEventListener('click', () => setExperience(false));
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.body.classList.contains('experience-3d')) {
+          setExperience(false);
+        }
+      });
+
+      morphBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.getAttribute('data-exp-morph') as MorphTarget | null;
+          if (!next) return;
+          controller.setMorphTarget(next);
+          applyWaypointUi(next);
+        });
+      });
+    }
+  }
+</script>
