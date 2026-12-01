@@ -6,6 +6,9 @@ import tailwindcss from '@tailwindcss/vite';
 // hreflang, and Open Graph URLs are absolute.
 export default defineConfig({
   site: process.env.SITE_URL || undefined,
+  build: {
+    inlineStylesheets: 'always',
+  },
   i18n: {
     defaultLocale: 'en',
     locales: ['en', 'es'],

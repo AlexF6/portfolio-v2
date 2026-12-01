@@ -97,7 +97,6 @@ const isEs = locale === 'es';
       </svg>
 
       <h1
-        data-words
         class="type-editorial-light text-[var(--ink-bone)] text-[clamp(2.35rem,4.4vw,3.75rem)] leading-[1.08] max-w-[15ch] text-balance"
       >
         {t.hero.headline}
@@ -150,7 +149,7 @@ const isEs = locale === 'es';
 </section>
 
 <script>
-  import { mountOrbitalStage, type MorphTarget } from '../scripts/orbitalStage';
+  import type { MorphTarget, OrbitalStageHandle } from '../scripts/orbitalStage';
   import { ambientAudio } from '../scripts/ambientAudio';
 
   interface StoryChapter {
@@ -283,20 +282,74 @@ const isEs = locale === 'es';
       if (canvas) canvas.hidden = true;
     };
 
-    const controller = mountOrbitalStage(canvas, globalLayer);
-    if (!controller) activateStaticFallback();
-
+    let controller: OrbitalStageHandle | null = null;
+    let stageLoading = false;
+    let disposed = false;
+    let lastScrollMorph: { from: MorphTarget; to: MorphTarget; mix: number; lightMix: number } | null = null;
     const cleanups: (() => void)[] = [];
     let currentMode: 'site' | 'story' = 'site';
     let storyIndex = 0;
     let lastWheelAt = 0;
     let touchStartY = 0;
 
-    // Continuously feed real Web Audio FFT energy to the 3D spectrogram & sculptures
+    // Fade canvas cleanly once Three.js finishes mounting after first paint
+    canvas.style.opacity = '0';
+    canvas.style.transition = 'opacity 420ms ease';
+
+    const ensureStageMounted = async (): Promise<OrbitalStageHandle | null> => {
+      if (controller) return controller;
+      if (stageLoading || disposed) return null;
+      stageLoading = true;
+      try {
+        const { mountOrbitalStage } = await import('../scripts/orbitalStage');
+        if (disposed) return null;
+        controller = mountOrbitalStage(canvas, globalLayer);
+        if (!controller) {
+          activateStaticFallback();
+          return null;
+        }
+        globalLayer.classList.remove('is-parked');
+        controller.setParked(false);
+
+        const onContextLost = (e: Event) => {
+          e.preventDefault();
+          controller?.destroy();
+          controller = null;
+          activateStaticFallback();
+        };
+        canvas.addEventListener('webglcontextlost', onContextLost);
+        cleanups.push(() => canvas.removeEventListener('webglcontextlost', onContextLost));
+
+        if (currentMode === 'story') {
+          controller.setExperienceMode(true);
+          controller.setThemeSurface('dark');
+          const ch = chapters[storyIndex];
+          if (ch) controller.setMorphTarget(ch.shape, true);
+        } else if (lastScrollMorph) {
+          controller.setScrollMorph(lastScrollMorph.from, lastScrollMorph.to, lastScrollMorph.mix, lastScrollMorph.lightMix);
+        } else if (window.scrollY > 0) {
+          window.dispatchEvent(new Event('scroll'));
+        }
+
+        requestAnimationFrame(() => {
+          if (!disposed) canvas.style.opacity = '1';
+        });
+        return controller;
+      } catch {
+        activateStaticFallback();
+        return null;
+      } finally {
+        stageLoading = false;
+      }
+    };
+
+    // Continuously feed real Web Audio FFT energy once WebGL stage is live
     let audioRaf = 0;
     const pollAudio = () => {
-      const energy = ambientAudio.getEnergy();
-      controller?.setAudioEnergy(energy);
+      if (controller) {
+        const energy = ambientAudio.getEnergy();
+        controller.setAudioEnergy(energy);
+      }
       audioRaf = requestAnimationFrame(pollAudio);
     };
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -304,9 +357,8 @@ const isEs = locale === 'es';
       cleanups.push(() => cancelAnimationFrame(audioRaf));
     }
 
-    // Keep WebGL stage alive across the entire Site scroll for continuous scroll-scrubbed 3D morphs!
+    // Keep WebGL stage container ready
     globalLayer.classList.remove('is-parked');
-    controller?.setParked(false);
 
     const renderChapter = (nextIdx: number, playAudio = true) => {
       if (chapters.length === 0) return;
@@ -355,6 +407,7 @@ const isEs = locale === 'es';
 
       if (mode === 'story') {
         globalLayer.classList.remove('is-parked');
+        void ensureStageMounted();
         controller?.setParked(false);
         if (opts?.withSound) void ambientAudio.setEnabled(true);
         controller?.setExperienceMode(true);
@@ -365,9 +418,11 @@ const isEs = locale === 'es';
         controller?.setExperienceMode(false);
         globalLayer.classList.remove('is-parked');
         controller?.setParked(false);
-        if (!opts?.initial) controller?.triggerShockwave(0.7);
-        // Re-sync scroll-scrubbed shape immediately upon returning to Site mode
-        window.dispatchEvent(new Event('scroll'));
+        if (!opts?.initial) {
+          controller?.triggerShockwave(0.7);
+          // Re-sync scroll-scrubbed shape immediately upon returning to Site mode
+          window.dispatchEvent(new Event('scroll'));
+        }
       }
     };
 
@@ -379,37 +434,30 @@ const isEs = locale === 'es';
       runParticleWipe(() => applyModeImmediate(mode, opts));
     };
 
-    if (controller) {
-      const onContextLost = (e: Event) => {
-        e.preventDefault();
-        controller.destroy();
-        activateStaticFallback();
-      };
-      canvas.addEventListener('webglcontextlost', onContextLost);
-      cleanups.push(() => canvas.removeEventListener('webglcontextlost', onContextLost));
+    const onScrollMetrics = ((e: CustomEvent<{ heroRatio: number; velocity: number }>) => {
+      if (currentMode === 'site') {
+        controller?.setScrollMetrics(e.detail?.heroRatio ?? 0, e.detail?.velocity ?? 0);
+      }
+    }) as EventListener;
+    window.addEventListener('cinema:scroll', onScrollMetrics);
+    cleanups.push(() => window.removeEventListener('cinema:scroll', onScrollMetrics));
 
-      const onScrollMetrics = ((e: CustomEvent<{ heroRatio: number; velocity: number }>) => {
-        if (currentMode === 'site') {
-          controller.setScrollMetrics(e.detail?.heroRatio ?? 0, e.detail?.velocity ?? 0);
-        }
-      }) as EventListener;
-      window.addEventListener('cinema:scroll', onScrollMetrics);
-      cleanups.push(() => window.removeEventListener('cinema:scroll', onScrollMetrics));
+    const onScrollMorph = ((e: CustomEvent<{ from: MorphTarget; to: MorphTarget; mix: number; lightMix: number }>) => {
+      if (currentMode !== 'site') return;
+      const d = e.detail;
+      if (d) {
+        lastScrollMorph = d;
+        controller?.setScrollMorph(d.from, d.to, d.mix, d.lightMix);
+      }
+    }) as EventListener;
+    window.addEventListener('cinema:scroll-morph', onScrollMorph);
+    cleanups.push(() => window.removeEventListener('cinema:scroll-morph', onScrollMorph));
 
-      const onScrollMorph = ((e: CustomEvent<{ from: MorphTarget; to: MorphTarget; mix: number; lightMix: number }>) => {
-        if (currentMode !== 'site') return;
-        const d = e.detail;
-        if (d) controller.setScrollMorph(d.from, d.to, d.mix, d.lightMix);
-      }) as EventListener;
-      window.addEventListener('cinema:scroll-morph', onScrollMorph);
-      cleanups.push(() => window.removeEventListener('cinema:scroll-morph', onScrollMorph));
-
-      const onShockwave = ((e: CustomEvent<{ strength?: number }>) => {
-        controller.triggerShockwave(e.detail?.strength ?? 1.2);
-      }) as EventListener;
-      window.addEventListener('cinema:shockwave', onShockwave);
-      cleanups.push(() => window.removeEventListener('cinema:shockwave', onShockwave));
-    }
+    const onShockwave = ((e: CustomEvent<{ strength?: number }>) => {
+      controller?.triggerShockwave(e.detail?.strength ?? 1.2);
+    }) as EventListener;
+    window.addEventListener('cinema:shockwave', onShockwave);
+    cleanups.push(() => window.removeEventListener('cinema:shockwave', onShockwave));
 
     // Direct entry into Site by default; ?v=story launches straight into 3D Story
     const params = new URLSearchParams(window.location.search);
@@ -417,7 +465,30 @@ const isEs = locale === 'es';
       setMode('story', { initial: true });
     } else {
       setMode('site', { initial: true });
-      requestAnimationFrame(() => window.dispatchEvent(new Event('scroll')));
+      // Load Three.js dynamically on first interaction or idle after initial paint (keeps FCP/LCP/TBT razor-fast!)
+      const triggerStage = () => {
+        void ensureStageMounted();
+        window.removeEventListener('pointermove', triggerStage);
+        window.removeEventListener('wheel', triggerStage);
+        window.removeEventListener('touchstart', triggerStage);
+        window.removeEventListener('keydown', triggerStage);
+        window.removeEventListener('scroll', triggerStage);
+      };
+      window.addEventListener('pointermove', triggerStage, { passive: true, once: true });
+      window.addEventListener('wheel', triggerStage, { passive: true, once: true });
+      window.addEventListener('touchstart', triggerStage, { passive: true, once: true });
+      window.addEventListener('keydown', triggerStage, { passive: true, once: true });
+      window.addEventListener('scroll', triggerStage, { passive: true, once: true });
+      const idleDelay = window.innerWidth < 768 ? 3600 : 2400;
+      const idleTimer = window.setTimeout(triggerStage, idleDelay);
+      cleanups.push(() => {
+        window.clearTimeout(idleTimer);
+        window.removeEventListener('pointermove', triggerStage);
+        window.removeEventListener('wheel', triggerStage);
+        window.removeEventListener('touchstart', triggerStage);
+        window.removeEventListener('keydown', triggerStage);
+        window.removeEventListener('scroll', triggerStage);
+      });
     }
 
     const onSkipSite = () => setMode('site');
@@ -511,8 +582,10 @@ const isEs = locale === 'es';
     });
 
     stageCleanup = () => {
+      disposed = true;
       cleanups.forEach((fn) => fn());
       controller?.destroy();
+      controller = null;
     };
   };
 

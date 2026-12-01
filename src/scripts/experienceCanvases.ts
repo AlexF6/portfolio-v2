@@ -12,19 +12,39 @@ export function initExperienceCanvases(): () => void {
   const cleanups: (() => void)[] = [];
 
   const hourglass = document.getElementById('particle-hourglass') as HTMLCanvasElement | null;
-  if (hourglass) cleanups.push(mountHourglass(hourglass, reducedMotion));
+  if (hourglass && window.innerWidth >= 768) {
+    cleanups.push(mountHourglass(hourglass, reducedMotion));
+  }
 
   const globe = document.getElementById('hero-globe-canvas') as HTMLCanvasElement | null;
   if (globe) cleanups.push(mountMiniGlobe(globe, reducedMotion));
 
+  const lazyMount = (el: HTMLElement | null, factory: () => () => void) => {
+    if (!el) return;
+    let stop: (() => void) | null = null;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        stop = factory();
+      },
+      { rootMargin: '420px 0px' }
+    );
+    io.observe(el);
+    cleanups.push(() => {
+      io.disconnect();
+      stop?.();
+    });
+  };
+
   const dotFigures = document.getElementById('about-dot-figures') as HTMLCanvasElement | null;
-  if (dotFigures) cleanups.push(mountDotFigures(dotFigures, reducedMotion));
+  lazyMount(dotFigures, () => (dotFigures ? mountDotFigures(dotFigures, reducedMotion) : () => {}));
 
   const footerMarquee = document.getElementById('footer-stipple-marquee') as HTMLCanvasElement | null;
-  if (footerMarquee) cleanups.push(mountStippledMarquee(footerMarquee, reducedMotion));
+  lazyMount(footerMarquee, () => (footerMarquee ? mountStippledMarquee(footerMarquee, reducedMotion) : () => {}));
 
   const mottoRoot = document.getElementById('motto-stage');
-  if (mottoRoot) cleanups.push(mountBreakableMotto(mottoRoot, reducedMotion));
+  lazyMount(mottoRoot, () => (mottoRoot ? mountBreakableMotto(mottoRoot, reducedMotion) : () => {}));
 
   // Live Medellín local time (America/Bogota, UTC-5)
   const clockEls = Array.from(document.querySelectorAll<HTMLElement>('[data-medellin-clock]'));
@@ -88,8 +108,6 @@ function mountHourglass(canvas: HTMLCanvasElement, reducedMotion: boolean): () =
     h = window.innerHeight;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
-    canvas.style.width = `${w}px`;
-    canvas.style.height = `${h}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
   resize();
@@ -187,12 +205,10 @@ function mountMiniGlobe(canvas: HTMLCanvasElement, reducedMotion: boolean): () =
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
 
-  const size = 84;
+  const size = Math.max(64, Math.round(canvas.clientWidth || 76));
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = size * dpr;
-  canvas.height = size * dpr;
-  canvas.style.width = `${size}px`;
-  canvas.style.height = `${size}px`;
+  canvas.width = Math.round(size * dpr);
+  canvas.height = Math.round(size * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   // Fibonacci sphere dots
@@ -272,11 +288,26 @@ function mountMiniGlobe(canvas: HTMLCanvasElement, reducedMotion: boolean): () =
     }
   };
 
+  let isVisible = true;
+  const io = new IntersectionObserver(
+    (entries) => {
+      isVisible = Boolean(entries[0]?.isIntersecting);
+      if (isVisible && !reducedMotion && !rafId && !document.hidden) {
+        rafId = requestAnimationFrame(draw);
+      } else if (!isVisible && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    },
+    { threshold: 0.01 }
+  );
+  io.observe(canvas);
+
   const onVis = () => {
     if (document.hidden) {
       cancelAnimationFrame(rafId);
       rafId = 0;
-    } else if (!reducedMotion && !rafId) {
+    } else if (!reducedMotion && !rafId && isVisible) {
       rafId = requestAnimationFrame(draw);
     }
   };
@@ -286,6 +317,7 @@ function mountMiniGlobe(canvas: HTMLCanvasElement, reducedMotion: boolean): () =
 
   return () => {
     disposed = true;
+    io.disconnect();
     cancelAnimationFrame(rafId);
     document.removeEventListener('visibilitychange', onVis);
   };

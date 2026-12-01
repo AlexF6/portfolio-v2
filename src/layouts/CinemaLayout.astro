@@ -444,8 +444,10 @@ const menuLinks = [
       isHome && (
         <canvas
           id="particle-hourglass"
+          width="22"
+          height="900"
           aria-hidden="true"
-          class="hidden md:block fixed right-1.5 top-0 z-30 pointer-events-none"
+          class="hidden md:block fixed right-1.5 top-0 z-30 w-[22px] h-screen pointer-events-none"
         ></canvas>
       )
     }
@@ -453,16 +455,15 @@ const menuLinks = [
     <!-- Hidden Ruler Targets for Vertical Chapter Sync -->
     {
       isHome && (
-        <div class="sr-only" aria-hidden="true">
+        <div class="sr-only" aria-hidden="true" inert>
           {t.ruler.map((sec, idx) => (
-            <a
-              href={`#${sec.id}`}
+            <span
               data-ruler-target={sec.id}
               data-active={idx === 0 ? 'true' : 'false'}
               title={sec.label}
             >
               {sec.label}
-            </a>
+            </span>
           ))}
         </div>
       )
@@ -579,8 +580,6 @@ const menuLinks = [
 
     <script>
       import { initCinemaMotion } from '../scripts/cinemaMotion';
-      import { initExperienceCanvases } from '../scripts/experienceCanvases';
-      import { initXrayInspector } from '../scripts/xrayInspector';
       import { ambientAudio } from '../scripts/ambientAudio';
 
       let cleanupCinema: (() => void) | null = null;
@@ -608,8 +607,38 @@ const menuLinks = [
       const mountLayout = () => {
         cleanupResources();
         cleanupCinema = initCinemaMotion();
-        cleanupCanvases = initExperienceCanvases();
-        cleanupXray = initXrayInspector();
+
+        // Dynamically load & mount secondary 2D canvases and X-Ray telemetry across separate idle slices
+        const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+        const cancelRic = (window as unknown as { cancelIdleCallback?: (n: number) => void }).cancelIdleCallback;
+        let idleCancelled = false;
+        const scheduleSlice = (fn: () => void, timeoutMs: number, fallbackMs: number) => {
+          if (ric) {
+            const id = ric(() => {
+              if (!idleCancelled) fn();
+            }, { timeout: timeoutMs });
+            pageCleanups.push(() => cancelRic?.(id));
+          } else {
+            const id = window.setTimeout(() => {
+              if (!idleCancelled) fn();
+            }, fallbackMs);
+            pageCleanups.push(() => window.clearTimeout(id));
+          }
+        };
+        pageCleanups.push(() => {
+          idleCancelled = true;
+        });
+        scheduleSlice(() => {
+          void import('../scripts/experienceCanvases').then(({ initExperienceCanvases }) => {
+            if (idleCancelled) return;
+            cleanupCanvases = initExperienceCanvases();
+            scheduleSlice(() => {
+              void import('../scripts/xrayInspector').then(({ initXrayInspector }) => {
+                if (!idleCancelled) cleanupXray = initXrayInspector();
+              });
+            }, 900, 180);
+          });
+        }, 450, 90);
 
         // Sync Web Audio controls
         const syncAudioUi = () => {

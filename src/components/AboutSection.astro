@@ -111,6 +111,7 @@ const acts = [
             <article
               data-about-scene={idx}
               aria-hidden={idx === 0 ? 'false' : 'true'}
+              inert={idx === 0 ? undefined : true}
               class:list={[
                 'about-scene-layer w-full max-w-3xl',
                 idx === 0 ? 'is-initial' : '',
