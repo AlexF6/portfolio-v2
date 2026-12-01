@@ -269,86 +269,118 @@ const isEs = locale === 'es';
     </article>
 
     <!-- ===================================================================
-         SUPPORTING WEB CRAFT INDEX (Cursor-Following Framed Preview)
+         SUPPORTING WEB CRAFT INDEX (Split-Stage Dedicated Browser Showcase)
          =================================================================== -->
     <div id="web-craft" data-reveal class="mt-28 pt-12 border-t border-[var(--border-hairline)]">
-      <div class="flex flex-wrap items-baseline justify-between gap-4 mb-8">
+      <div class="flex flex-wrap items-baseline justify-between gap-4 mb-10">
         <h3 class="text-lg sm:text-xl font-semibold text-[var(--ink-bone)]">
           {isEs ? 'Interfaces web y dirección visual' : 'Web interfaces & visual craft'}
         </h3>
         <span class="text-xs text-[var(--ink-muted)]">
-          {isEs ? 'Pasa el cursor para previsualizar' : 'Hover a row to preview'}
+          {isEs ? 'Selecciona o pasa el cursor para cambiar la vista' : 'Hover or select a build to switch preview'}
         </span>
       </div>
 
-      <div class="work-index border-t border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)]">
-        {
-          [
-            { project: spotProject, img: optSpot.src, domain: 'ux-design-peach.vercel.app' },
-            { project: nanaProject, img: optNana.src, domain: 'nana-makeup.vercel.app' },
-          ].map(({ project, img, domain }) => (
-            <article
-              class="work-index-row py-9 lg:py-12"
-              data-preview-img={img}
-              data-preview-domain={domain}
-            >
-              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <!-- Left 6 Cols: Selectable Editorial Rows (Zero text ever covered) -->
+        <div class="lg:col-span-6 border-t border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)]">
+          {
+            [
+              { num: '01', project: spotProject, domain: 'ux-design-peach.vercel.app' },
+              { num: '02', project: nanaProject, domain: 'nana-makeup.vercel.app' },
+            ].map(({ num, project, domain }, idx) => (
+              <article
+                data-wc-item={idx}
+                data-wc-active={idx === 0 ? 'true' : 'false'}
+                data-wc-domain={domain}
+                data-wc-href={project.liveUrl}
+                class="wc-stage-row relative py-8 lg:py-9 pl-5 cursor-pointer"
+              >
+                <span aria-hidden="true" class="wc-row-bar absolute left-0 top-6 bottom-6 w-[2px] rounded-full bg-[var(--border-hairline)]" />
+
+                <div class="flex items-center justify-between gap-3 text-xs">
+                  <span class="font-mono-hud text-[var(--accent-amber)]">{num} · {project.subtitle}</span>
+                  <span class="font-mono-hud text-[0.7rem] text-[var(--ink-muted)] hidden sm:inline">
+                    {project.stack.slice(0, 3).join(' · ')}
+                  </span>
+                </div>
+
+                <h4 class="wc-row-title mt-2.5 type-monumental text-[clamp(2rem,4vw,3.3rem)] text-[var(--ink-bone)]">
+                  {project.title}
+                </h4>
+
+                <p class="mt-3 max-w-[48ch] text-sm leading-relaxed text-[var(--ink-silver)]">
+                  {project.description}
+                </p>
+
+                <div class="mt-4 flex flex-wrap items-center gap-5 text-xs sm:text-sm">
                   <a
                     href={project.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-cursor-label={isEs ? 'Visitar' : 'Visit'}
-                    class="block group"
+                    class="text-[var(--accent-amber)] hover:underline font-medium"
                   >
-                    <h4 class="work-index-title type-monumental text-[clamp(2.2rem,5vw,4.2rem)] text-[var(--ink-bone)]">
-                      {project.title}
-                    </h4>
+                    {t.webCraft.liveDemo} ↗
                   </a>
-                  <p class="mt-3 max-w-[54ch] text-sm sm:text-base leading-relaxed text-[var(--ink-silver)]">
-                    {project.description}
-                  </p>
-                  <div class="mt-4 flex flex-wrap items-center gap-5 text-xs sm:text-sm">
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="text-[var(--accent-amber)] hover:underline font-medium"
-                    >
-                      {t.webCraft.liveDemo} ↗
-                    </a>
-                    <a
-                      href={project.repoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
-                    >
-                      {t.webCraft.githubSource} ↗
-                    </a>
-                  </div>
+                  <a
+                    href={project.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
+                  >
+                    {t.webCraft.githubSource} ↗
+                  </a>
                 </div>
+              </article>
+            ))
+          }
+        </div>
 
-                <div class="lg:text-right text-xs text-[var(--ink-silver)] shrink-0">
-                  <span class="block font-mono-hud">{project.stack.join(' · ')}</span>
-                  <span class="mt-1 block text-[var(--ink-muted)]">{project.subtitle}</span>
-                </div>
-              </div>
-            </article>
-          ))
-        }
+        <!-- Right 6 Cols: Permanent Dedicated 16:10 Live Browser Showcase Stage -->
+        <div class="lg:col-span-6" data-tilt-plate>
+          <a
+            id="wc-stage-link"
+            href={spotProject.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor-label={isEs ? 'Abrir sitio' : 'Open site'}
+            class="group block rounded-2xl overflow-hidden border border-[var(--border-hairline)] hover:border-[var(--accent-amber)] transition-colors bg-[var(--bg-stage)]"
+          >
+            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-subtle)] text-xs text-[var(--ink-silver)]">
+              <span class="inline-flex items-center gap-2 font-mono-hud text-[0.72rem]">
+                <span class="w-2 h-2 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+                <span id="wc-stage-domain">ux-design-peach.vercel.app</span>
+              </span>
+              <span class="text-[var(--accent-amber)] group-hover:underline">
+                {t.webCraft.liveDemo} ↗
+              </span>
+            </div>
+
+            <div class="relative aspect-[16/10] bg-[#06090e] overflow-hidden">
+              <img
+                data-wc-slide="0"
+                data-active="true"
+                src={optSpot.src}
+                alt="SPOT-AI generative AI showcase interface"
+                loading="lazy"
+                decoding="async"
+                class="wc-stage-img absolute inset-0 w-full h-full object-cover object-top"
+              />
+              <img
+                data-wc-slide="1"
+                data-active="false"
+                src={optNana.src}
+                alt="NANA Beauty editorial makeup storefront"
+                loading="lazy"
+                decoding="async"
+                class="wc-stage-img absolute inset-0 w-full h-full object-cover object-top"
+              />
+            </div>
+          </a>
+        </div>
       </div>
     </div>
-  </div>
-
-  <!-- Floating Cursor-Following Visual Preview (desktop fine-pointer only) -->
-  <div id="work-floating-preview" aria-hidden="true" class="hidden lg:block">
-    <img id="work-preview-img" src={optSpot.src} alt="" class="w-full h-full object-cover object-top" />
-    <span
-      id="work-preview-domain"
-      class="absolute bottom-2.5 left-2.5 rounded-full bg-[#080b10]/88 border border-[var(--border-hairline)] px-3 py-1 font-mono-hud text-[0.65rem] text-[var(--ink-bone)]"
-    >
-      ux-design-peach.vercel.app
-    </span>
   </div>
 </section>
 
@@ -374,54 +406,38 @@ const isEs = locale === 'es';
       });
     });
 
-    // Cursor-following preview for Web Craft rows (portaled to document.body so fixed positioning is always viewport-relative)
-    const previewBox = document.getElementById('work-floating-preview');
-    const previewImg = document.getElementById('work-preview-img') as HTMLImageElement | null;
-    const previewDomain = document.getElementById('work-preview-domain');
+    // Dedicated Split-Stage Showcase switcher for Web Craft
+    const wcRows = Array.from(document.querySelectorAll<HTMLElement>('[data-wc-item]'));
+    const wcSlides = Array.from(document.querySelectorAll<HTMLElement>('[data-wc-slide]'));
+    const wcDomain = document.getElementById('wc-stage-domain');
+    const wcLink = document.getElementById('wc-stage-link') as HTMLAnchorElement | null;
 
-    if (previewBox && previewImg) {
-      if (previewBox.parentElement !== document.body) {
-        document.body.appendChild(previewBox);
-      }
-
-      const placePreview = (clientX: number, clientY: number) => {
-        const x = Math.min(window.innerWidth - 390, Math.max(24, clientX + 28));
-        const y = Math.min(window.innerHeight - 250, Math.max(76, clientY - 110));
-        previewBox.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1)`;
+    if (wcRows.length > 0 && wcSlides.length > 0) {
+      const activateSlide = (idx: string) => {
+        wcRows.forEach((r) => {
+          const isMatch = r.getAttribute('data-wc-item') === idx;
+          r.setAttribute('data-wc-active', String(isMatch));
+          if (isMatch) {
+            const dom = r.getAttribute('data-wc-domain');
+            const href = r.getAttribute('data-wc-href');
+            if (wcDomain && dom) wcDomain.textContent = dom;
+            if (wcLink && href) wcLink.href = href;
+          }
+        });
+        wcSlides.forEach((img) => {
+          img.setAttribute('data-active', String(img.getAttribute('data-wc-slide') === idx));
+        });
       };
 
-      document.querySelectorAll<HTMLElement>('[data-preview-img]').forEach((row) => {
-        if (row.dataset.previewBound === 'true') return;
-        row.dataset.previewBound = 'true';
-
-        const imgSrc = row.getAttribute('data-preview-img') || '';
-        const domain = row.getAttribute('data-preview-domain') || '';
-
+      wcRows.forEach((row) => {
+        if (row.dataset.wcBound === 'true') return;
+        row.dataset.wcBound = 'true';
+        const idx = row.getAttribute('data-wc-item') || '0';
         row.addEventListener('pointerenter', (e) => {
-          if (e.pointerType === 'touch') return;
-          if (imgSrc) previewImg.src = imgSrc;
-          if (previewDomain) previewDomain.textContent = domain;
-          placePreview(e.clientX, e.clientY);
-          previewBox.classList.add('is-visible');
+          if (e.pointerType !== 'touch') activateSlide(idx);
         });
-
-        row.addEventListener(
-          'pointermove',
-          (e) => {
-            if (e.pointerType === 'touch') return;
-            placePreview(e.clientX, e.clientY);
-            if (!previewBox.classList.contains('is-visible')) {
-              if (imgSrc) previewImg.src = imgSrc;
-              if (previewDomain) previewDomain.textContent = domain;
-              previewBox.classList.add('is-visible');
-            }
-          },
-          { passive: true }
-        );
-
-        row.addEventListener('pointerleave', () => {
-          previewBox.classList.remove('is-visible');
-        });
+        row.addEventListener('click', () => activateSlide(idx));
+        row.addEventListener('focusin', () => activateSlide(idx));
       });
     }
   };
@@ -430,7 +446,4 @@ const isEs = locale === 'es';
     initSelectedWork();
   }
   document.addEventListener('astro:page-load', initSelectedWork);
-  document.addEventListener('astro:before-swap', () => {
-    document.getElementById('work-floating-preview')?.remove();
-  });
 </script>
