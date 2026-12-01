@@ -1,0 +1,114 @@
+---
+import { getContent, type Locale } from '../data/i18n';
+
+export interface Props {
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const t = getContent(locale);
+const isEs = locale === 'es';
+---
+
+<section
+  id="interactive-demo"
+  aria-labelledby="clips-demo-heading"
+  class="border-b border-[var(--border-subtle)] bg-[var(--bg-obsidian)]"
+>
+  <div class="max-w-[1280px] mx-auto px-4 sm:px-8 py-14 lg:py-20">
+    <div id="signal-lab-deck" class="signal-deck p-5 sm:p-8 lg:p-10">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
+        <div>
+          <span class="font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--accent-amber)]">
+            {isEs ? 'Laboratorio interactivo · Canvas 2D' : 'Interactive workbench · Canvas 2D'}
+          </span>
+          <h2 id="clips-demo-heading" class="mt-2 type-monumental text-2xl sm:text-3xl text-[var(--ink-bone)]">
+            {isEs ? 'Prueba el seguimiento activo 9:16 (YuNet)' : 'Try the live 9:16 active-speaker tracker'}
+          </h2>
+        </div>
+
+        <span class="font-mono-hud text-xs text-[var(--signal-live)]">
+          YuNet ONNX · ~8× Vulkan (RX 6600)
+        </span>
+      </div>
+
+      <div data-lab-view="clips" class="mt-7 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-8">
+          <div class="rounded-xl bg-[#070a0f] border border-[var(--border-subtle)] p-3 sm:p-4">
+            <canvas
+              id="lab-clips-canvas"
+              class="block w-full h-[250px] sm:h-[300px] cursor-grab active:cursor-grabbing"
+            ></canvas>
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono-hud text-[0.7rem] text-[var(--ink-muted)]">
+              <span id="lab-clips-caption">cam_x=0.34 · spk=A · --mode smart_crop</span>
+              <span class="text-[var(--signal-live)]">16:9 → 9:16 spring-damped pan</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 flex flex-col justify-between gap-6">
+          <div>
+            <p class="text-xs text-[var(--ink-muted)] mb-3">
+              {isEs ? 'Motor de encuadre (haz clic o arrastra en el monitor 16:9)' : 'Framing engine (click or drag inside the 16:9 monitor)'}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              {
+                t.clips.framingModes.map((mode, idx) => (
+                  <button
+                    type="button"
+                    aria-selected={idx === 0 ? 'true' : 'false'}
+                    data-clips-lab-mode={mode.id}
+                    data-clips-lab-desc={mode.desc}
+                    class="mode-chip font-mono-hud text-[0.72rem] px-3 py-1.5 cursor-pointer"
+                  >
+                    {mode.name}
+                  </button>
+                ))
+              }
+            </div>
+            <p id="lab-clips-desc" class="mt-4 text-sm leading-relaxed text-[var(--ink-silver)]">
+              {t.clips.framingModes[0].desc}
+            </p>
+          </div>
+
+          <div class="pt-5 border-t border-[var(--border-subtle)] space-y-3">
+            {
+              t.clips.benchmarks.map((item, idx) => (
+                <div>
+                  <div class="flex items-baseline justify-between gap-2 font-mono-hud text-[0.72rem] mb-1.5">
+                    <span class="text-[var(--ink-bone)]">{item.label}</span>
+                    <span class={idx === 0 ? 'text-[var(--accent-amber)] font-semibold' : 'text-[var(--ink-silver)]'}>
+                      {item.speed}
+                    </span>
+                  </div>
+                  <div class="h-2 w-full rounded-full bg-white/8 overflow-hidden">
+                    <div
+                      class={idx === 0 ? 'h-full rounded-full bg-[var(--accent-amber)]' : 'h-full rounded-full bg-[var(--ink-muted)]'}
+                      style={`width: ${item.ratio}%;`}
+                    />
+                  </div>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initSignalLab } from '../scripts/signalLab';
+
+  let cleanupDemo: (() => void) | null = null;
+  const mountDemo = () => {
+    cleanupDemo?.();
+    cleanupDemo = initSignalLab();
+  };
+
+  document.addEventListener('astro:page-load', mountDemo);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupDemo?.();
+    cleanupDemo = null;
+  });
+</script>
