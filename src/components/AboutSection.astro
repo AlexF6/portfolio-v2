@@ -1,0 +1,232 @@
+---
+import { PROFILE } from '../data/portfolio';
+import { HAS_RESUME } from '../data/resume';
+import { getContent, type Locale } from '../data/i18n';
+
+export interface Props {
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const t = getContent(locale);
+const isEs = locale === 'es';
+
+const acts = [
+  {
+    id: 'origin',
+    num: '01',
+    short: isEs ? 'Origen' : 'Origin',
+    eyebrow: isEs ? '01 / 03 · ORIGEN · MEDELLÍN, COLOMBIA' : '01 / 03 · ORIGIN · MEDELLÍN, COLOMBIA',
+    headlineA: isEs ? 'Hecho en Medellín.' : 'Built in Medellín.',
+    headlineB: isEs ? 'Ingeniería sin fronteras.' : 'Engineered for everywhere.',
+    body: isEs
+      ? 'Estudiante de Ingeniería de Sistemas en el ITM y desarrollador Full-Stack con experiencia en producción con Ruby on Rails, React, TypeScript y SQL en ABA Tech.'
+      : 'Systems Engineering at ITM with production full-stack experience shipping Ruby on Rails, React, TypeScript, and SQL platforms at ABA Tech.',
+    meta: [
+      isEs ? 'Remoto global · UTC-5' : 'Remote worldwide · UTC-5',
+      isEs ? 'Disponible para roles Full-Stack & Applied AI' : 'Open to Full-Stack, Product & Applied AI roles',
+    ],
+  },
+  {
+    id: 'engine',
+    num: '02',
+    short: isEs ? 'Motor local' : 'Local engine',
+    eyebrow: isEs ? '02 / 03 · IA LOCAL · CERO WRAPPERS' : '02 / 03 · LOCAL-FIRST ENGINE · ZERO WRAPPERS',
+    headlineA: isEs ? 'Sin APIs opacas.' : 'No thin wrappers.',
+    headlineB: isEs ? 'Todo corre en tu silicio.' : 'Everything runs on your silicon.',
+    body: isEs
+      ? 'Motores de audio lock-free en Rust (cpal/rtrb), separación de 6 stems en ONNX DirectML sin PyTorch y transcripción local con whisper.cpp en Vulkan corriendo a ~8× tiempo real en una AMD RX 6600.'
+      : 'Lock-free Rust audio engines (cpal/rtrb), PyTorch-free 6-stem ONNX DirectML separation, and local whisper.cpp Vulkan inference running at ~8× realtime on an AMD RX 6600.',
+    meta: ['~8× Vulkan vs ~3× CPU', '0 API keys', 'SHA-256 locked models'],
+  },
+  {
+    id: 'craft',
+    num: '03',
+    short: isEs ? 'Oficio' : 'Craft',
+    eyebrow: isEs ? '03 / 03 · DOBLE OFICIO · SISTEMAS + UI' : '03 / 03 · DUAL CRAFT · SYSTEMS + INTERFACE',
+    headlineA: isEs ? 'Sistemas profundos debajo.' : 'Deep systems beneath.',
+    headlineB: isEs ? 'Interfaces fluidas arriba.' : 'Effortless interfaces on top.',
+    body: isEs
+      ? 'El mismo rigor técnico que construye ring buffers WASAPI y pipelines de visión por computador diseña interfaces rápidas en React, Astro, Tailwind y WebGL hechas para disfrutarse cada día.'
+      : 'The same engineering discipline behind WASAPI ring buffers and local CV pipelines drives responsive React, Astro, Tailwind, and WebGL interfaces built for daily operators.',
+    meta: ['Rust · Python · TypeScript', 'React · Astro · Three.js'],
+  },
+];
+---
+
+<section
+  id="about"
+  aria-labelledby="about-heading"
+  data-stage-shape="globe"
+  data-surface="dark"
+  data-curtain
+  data-about-cinema
+  data-code-tag="ABOUT · 3-ACT PINNED CINEMA SEQUENCE + 3D PARTICLE CHOREOGRAPHY"
+  class="surface-dark scene-curtain about-cinema-runway z-[2] border-t border-[var(--border-hairline)]"
+>
+  <h2 id="about-heading" class="sr-only">
+    (01) {t.about.label}
+  </h2>
+
+  <!-- Pinned Full-Viewport Cinema Stage (300svh scroll runway scrubbed seamlessly across 3 acts) -->
+  <div class="about-cinema-sticky sticky top-0 h-[100svh] overflow-hidden flex flex-col justify-between">
+    <!-- Subtle atmospheric radial stage glow behind the luminous 3D particles -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0"
+      style="background: radial-gradient(56% 52% at 68% 48%, rgba(233, 180, 76, 0.085), rgba(14, 24, 38, 0.22) 48%, rgba(8, 11, 16, 0.94) 100%);"
+    ></div>
+
+    <!-- Subtle Left Readability Gradient so monumental copy stays razor-sharp against 3D particles -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-y-0 left-0 w-full lg:w-[68%]"
+      style="background: linear-gradient(90deg, rgba(8, 11, 16, 0.88) 0%, rgba(8, 11, 16, 0.62) 62%, transparent 100%);"
+    ></div>
+
+    <!-- Top Quiet Header Bar inside the Pinned Cinema Frame -->
+    <div class="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-10 pt-20 sm:pt-24">
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border-hairline)] text-xs text-[var(--ink-silver)]">
+        <span class="font-medium text-[var(--ink-bone)]">
+          (01) {t.about.label}
+        </span>
+
+        <div class="flex items-center gap-4">
+          <span class="hidden sm:inline-flex items-center gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+            <span>Medellín · <span data-medellin-clock class="font-mono-hud text-[var(--accent-amber)]">--:--</span> COT</span>
+          </span>
+          <span id="about-cinema-counter" class="font-mono-hud text-[var(--accent-amber)]">
+            01 / 03
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Stage: 3 Cross-Dissolving Scroll-Scrubbed Acts -->
+    <div class="relative z-10 flex-1 max-w-[1440px] w-full mx-auto px-5 sm:px-10 flex items-center">
+      <div class="relative w-full min-h-[340px] sm:min-h-[390px] flex items-center">
+        {
+          acts.map((act, idx) => (
+            <article
+              data-about-scene={idx}
+              aria-hidden={idx === 0 ? 'false' : 'true'}
+              class:list={[
+                'about-scene-layer w-full max-w-3xl',
+                idx === 0 ? 'is-initial' : '',
+              ]}
+            >
+              <!-- Giant Subtle Ghost Numeral -->
+              <span
+                aria-hidden="true"
+                class="pointer-events-none select-none font-display font-extrabold text-[clamp(5.5rem,14vw,11rem)] leading-none tracking-[-0.05em] text-white/[0.04] absolute -top-10 sm:-top-16 -left-2"
+              >
+                {act.num}
+              </span>
+
+              <div class="relative">
+                <p class="font-mono-hud text-[0.72rem] sm:text-xs tracking-[0.08em] text-[var(--accent-amber)]">
+                  {act.eyebrow}
+                </p>
+
+                <h3 class="mt-4 type-monumental text-[clamp(2.3rem,5.4vw,4.75rem)] leading-[1.01] text-[var(--ink-bone)]">
+                  <span class="block">{act.headlineA}</span>
+                  <span class="block text-[var(--ink-silver)] font-light mt-1">{act.headlineB}</span>
+                </h3>
+
+                <p class="mt-6 text-sm sm:text-base lg:text-lg leading-relaxed text-[var(--ink-silver)] max-w-[54ch]">
+                  {act.body}
+                </p>
+
+                <div class="mt-7 flex flex-wrap items-center gap-2.5">
+                  {
+                    act.meta.map((chip) => (
+                      <span class="font-mono-hud text-[0.72rem] px-3 py-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-stage)]/70 backdrop-blur-md text-[var(--ink-bone)]">
+                        {chip}
+                      </span>
+                    ))
+                  }
+
+                  {
+                    idx === 2 && (
+                      <div class="flex flex-wrap items-center gap-4 ml-1 text-xs sm:text-sm font-medium">
+                        <a
+                          href={PROFILE.githubUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-[var(--ink-bone)] hover:text-[var(--accent-amber)] transition-colors"
+                        >
+                          GitHub ↗
+                        </a>
+                        <a
+                          href={PROFILE.linkedinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-[var(--ink-bone)] hover:text-[var(--accent-amber)] transition-colors"
+                        >
+                          LinkedIn ↗
+                        </a>
+                        {
+                          HAS_RESUME && (
+                            <a
+                              href={PROFILE.resumeUrl}
+                              download
+                              class="text-[var(--ink-bone)] hover:text-[var(--accent-amber)] transition-colors"
+                            >
+                              {t.nav.cv} ↓
+                            </a>
+                          )
+                        }
+                        <a
+                          href="#work"
+                          class="text-[var(--accent-amber)] hover:underline"
+                        >
+                          {isEs ? 'Ver proyectos ↓' : 'Selected work ↓'}
+                        </a>
+                      </div>
+                    )
+                  }
+                </div>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+
+    <!-- Bottom Chapter Scrubber & Continuous Progress Line (sits cleanly above the bottom dock) -->
+    <div class="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-10 pb-24 sm:pb-24">
+      <div class="pt-4 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-5 sm:gap-8" role="tablist" aria-label={isEs ? 'Escenas de Sobre mí' : 'About chapters'}>
+          {
+            acts.map((act, idx) => (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={idx === 0 ? 'true' : 'false'}
+                data-about-jump={idx}
+                class="about-chapter-btn inline-flex items-center gap-2 text-xs text-[var(--ink-muted)] hover:text-[var(--ink-bone)] transition-colors cursor-pointer"
+              >
+                <span class="font-mono-hud text-[0.68rem] about-ch-num">{act.num}</span>
+                <span>{act.short}</span>
+              </button>
+            ))
+          }
+        </div>
+
+        <div class="flex items-center gap-3 w-full sm:w-64">
+          <div class="h-[2px] flex-1 bg-white/12 rounded-full overflow-hidden">
+            <div
+              id="about-cinema-bar"
+              class="h-full w-full bg-[var(--accent-amber)] origin-left"
+              style="transform: scaleX(0.08);"
+            />
+          </div>
+          <span class="font-mono-hud text-[0.66rem] text-[var(--ink-muted)] shrink-0">
+            {isEs ? 'SCROLL' : 'SCROLL'}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

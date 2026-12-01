@@ -1,0 +1,436 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { COVER_STUDIO } from '../data/portfolio';
+import { getContent, localizedPath, type Locale } from '../data/i18n';
+
+import coverLiveImg from '../assets/images/projects/cover-studio-live.png';
+import spotAiImg from '../assets/images/projects/proj4.webp';
+import nanaImg from '../assets/images/projects/proj2.webp';
+
+export interface Props {
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const t = getContent(locale);
+const coverHref = localizedPath('/projects/cover-studio', locale);
+const clipsHref = localizedPath('/projects/clips', locale);
+
+const optSpot = await getImage({ src: spotAiImg, format: 'webp', width: 720 });
+const optNana = await getImage({ src: nanaImg, format: 'webp', width: 720 });
+
+const spotProject = t.webCraft.projects[0];
+const nanaProject = t.webCraft.projects[1];
+const isEs = locale === 'es';
+---
+
+<section
+  id="work"
+  aria-labelledby="selected-work-heading"
+  data-stage-shape="cover-studio"
+  data-surface="dark"
+  data-curtain
+  data-code-tag="SELECTED WORK · VISUAL FLAGSHIPS + WEB CRAFT INDEX"
+  class="surface-dark scene-curtain z-[3] border-t border-[var(--border-hairline)] border-b border-b-[var(--border-subtle)]"
+>
+  <div class="max-w-[1440px] mx-auto px-5 sm:px-10 py-28 lg:py-40">
+    <!-- Quiet Structural Marker -->
+    <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[var(--border-hairline)] text-xs text-[var(--ink-silver)]">
+      <span class="font-medium text-[var(--ink-bone)]">
+        (02) {isEs ? 'Trabajo seleccionado' : 'Selected work'}
+      </span>
+      <span>{isEs ? 'Audio nativo · IA local · Web' : 'Native audio · Local AI · Web'}</span>
+    </div>
+
+    <div data-reveal class="mt-12 max-w-4xl">
+      <h2
+        id="selected-work-heading"
+        data-words
+        class="type-monumental text-[clamp(2.8rem,6.4vw,5.4rem)] text-[var(--ink-bone)]"
+      >
+        {isEs ? 'Sistemas construidos de cero.' : 'Systems built from scratch.'}
+      </h2>
+      <p class="mt-6 text-base sm:text-lg leading-relaxed text-[var(--ink-silver)] max-w-[54ch]">
+        {
+          isEs
+            ? 'Motores en Rust y Python con inferencia local en GPU, desplegados en productos reales y acompañados de interfaces rápidas y legibles.'
+            : 'Native Rust and Python engines paired with local GPU inference—shipped as real tools with tactile, uncluttered interfaces.'
+        }
+      </p>
+    </div>
+
+    <!-- ===================================================================
+         FLAGSHIP 01: COVER STUDIO — Full Visual Feature Showcase
+         =================================================================== -->
+    <article
+      data-reveal
+      class="mt-20 pt-14 border-t border-[var(--border-hairline)] grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center"
+    >
+      <!-- Real Live Product Screenshot Plate -->
+      <div class="lg:col-span-7" data-tilt-plate>
+        <a
+          href={COVER_STUDIO.liveUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-cursor-label={isEs ? 'Abrir app' : 'Open app'}
+          class="group block rounded-2xl overflow-hidden border border-[var(--border-hairline)] hover:border-[var(--accent-amber)] transition-colors bg-[var(--bg-stage)]"
+        >
+          <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-subtle)] text-xs text-[var(--ink-silver)]">
+            <span class="inline-flex items-center gap-2 font-mono-hud text-[0.72rem]">
+              <span class="w-2 h-2 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+              <span>cover-studio-xi.vercel.app</span>
+            </span>
+            <span class="text-[var(--accent-amber)] group-hover:underline">
+              {t.coverStudio.liveApp} ↗
+            </span>
+          </div>
+          <div class="overflow-hidden aspect-[16/10] bg-[#06090e]">
+            <Image
+              src={coverLiveImg}
+              alt="Cover Studio web interface displaying analyzed guitar track expo.mp3 at 80.7 BPM in Fm"
+              class="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        </a>
+      </div>
+
+      <!-- Editorial & Interactive Spec Column -->
+      <div class="lg:col-span-5 flex flex-col items-start">
+        <div class="inline-flex items-center gap-2 text-xs text-[var(--ink-silver)]">
+          <span class="w-2 h-2 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+          <span>{t.coverStudio.status}</span>
+        </div>
+
+        <h3 class="mt-3 type-monumental text-4xl sm:text-5xl text-[var(--ink-bone)]">
+          Cover Studio
+        </h3>
+
+        <p class="mt-4 text-sm sm:text-base leading-relaxed text-[var(--ink-silver)]">
+          {t.coverStudio.summary}
+        </p>
+
+        <!-- Compact Interactive Mode Selector (Prepare / Play / Studio) -->
+        <div class="mt-6 w-full pt-5 border-t border-[var(--border-subtle)]">
+          <div role="tablist" aria-label="Cover Studio modes" class="inline-flex flex-wrap gap-2">
+            {
+              t.coverStudio.modes.map((mode, idx) => (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`cs-mode-tab-${mode.id}`}
+                  aria-selected={idx === 0 ? 'true' : 'false'}
+                  aria-controls="cs-mode-detail-panel"
+                  data-cs-mode-btn={mode.id}
+                  data-cs-summary={mode.summary}
+                  data-cs-metric={mode.metric}
+                  class="mode-chip px-3.5 py-1.5 text-xs cursor-pointer"
+                >
+                  {mode.label}
+                </button>
+              ))
+            }
+          </div>
+          <div id="cs-mode-detail-panel" role="tabpanel" aria-labelledby="cs-mode-tab-prepare" class="mt-3.5">
+            <p id="cs-mode-metric-out" class="font-mono-hud text-xs text-[var(--accent-amber)]">
+              {t.coverStudio.modes[0].metric}
+            </p>
+            <p id="cs-mode-summary-out" class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[var(--ink-silver)]">
+              {t.coverStudio.modes[0].summary}
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <a
+            href={COVER_STUDIO.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-magnetic
+            data-cursor-label={isEs ? 'En vivo' : 'Live app'}
+            class="pill-bone px-5 py-2.5 text-xs sm:text-sm"
+          >
+            {t.coverStudio.liveApp} ↗
+          </a>
+          <a
+            href={coverHref}
+            data-cursor-label={isEs ? 'Caso' : 'Case study'}
+            class="pill-ghost px-4 py-2.5 text-xs sm:text-sm"
+          >
+            {t.coverStudio.openCase}
+          </a>
+          <a
+            href={`${coverHref}#interactive-demo`}
+            class="pill-ghost px-4 py-2.5 text-xs sm:text-sm"
+          >
+            {isEs ? 'Probar mezclador 4 stems →' : 'Try 4-stem synth →'}
+          </a>
+          <a
+            href={COVER_STUDIO.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-xs sm:text-sm text-[var(--ink-silver)] hover:text-[var(--ink-bone)] px-2 py-2 transition-colors"
+          >
+            GitHub ↗
+          </a>
+        </div>
+      </div>
+    </article>
+
+    <!-- ===================================================================
+         FLAGSHIP 02: CLIPS — Asymmetric Architecture & CLI Workbench Plate
+         =================================================================== -->
+    <article
+      id="clips"
+      data-reveal
+      class="mt-24 pt-14 border-t border-[var(--border-hairline)] grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center"
+    >
+      <!-- Editorial Copy Column -->
+      <div class="lg:col-span-5 flex flex-col items-start order-2 lg:order-1">
+        <span class="font-mono-hud text-xs text-[var(--accent-amber)]">
+          {t.clips.status}
+        </span>
+
+        <h3 class="mt-3 type-monumental text-4xl sm:text-5xl text-[var(--ink-bone)]">
+          Clips
+        </h3>
+
+        <p class="mt-4 text-sm sm:text-base leading-relaxed text-[var(--ink-silver)]">
+          {t.clips.summaryPrefix}<code class="font-mono-hud text-sm text-[var(--accent-amber)]">:8765</code>{t.clips.summarySuffix}
+        </p>
+
+        <dl class="mt-6 w-full grid grid-cols-2 gap-4 pt-5 border-t border-[var(--border-subtle)]">
+          <div>
+            <dt class="text-xs text-[var(--ink-muted)]">Whisper Vulkan (RX 6600)</dt>
+            <dd class="mt-1 font-mono-hud text-lg font-bold text-[var(--accent-amber)]">~8× realtime</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-[var(--ink-muted)]">{isEs ? 'Motores de encuadre' : 'Framing engines'}</dt>
+            <dd class="mt-1 font-mono-hud text-lg font-bold text-[var(--ink-bone)]">8 modes · 9:16</dd>
+          </div>
+        </dl>
+
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <a
+            href={clipsHref}
+            data-magnetic
+            data-cursor-label={isEs ? 'Caso' : 'Case study'}
+            class="pill-bone px-5 py-2.5 text-xs sm:text-sm"
+          >
+            {t.clips.openCase}
+          </a>
+          <a
+            href={`${clipsHref}#interactive-demo`}
+            class="pill-ghost px-4 py-2.5 text-xs sm:text-sm"
+          >
+            {isEs ? 'Probar encuadre 9:16 →' : 'Try 9:16 tracker →'}
+          </a>
+        </div>
+      </div>
+
+      <!-- Authentic Studio CLI + Pipeline Architecture Plate (Honest visual — no fake screenshots) -->
+      <div class="lg:col-span-7 order-1 lg:order-2" data-tilt-plate>
+        <a
+          href={clipsHref}
+          data-cursor-label={isEs ? 'Ver caso' : 'Read case'}
+          class="group block rounded-2xl overflow-hidden border border-[var(--border-hairline)] hover:border-[var(--accent-amber)] transition-colors bg-[#0b0f17] p-6 sm:p-8"
+        >
+          <div class="flex items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)] font-mono-hud text-[0.72rem] text-[var(--ink-silver)]">
+            <span>clip.py · local pipeline · zero API keys</span>
+            <span class="text-[var(--accent-amber)]">AMD RX 6600 · Vulkan</span>
+          </div>
+
+          <pre class="mt-5 font-mono-hud text-xs sm:text-[0.8rem] leading-relaxed text-[var(--ink-bone)] overflow-x-auto"><code><span class="text-[var(--ink-muted)]">$</span> python clip.py auto interview.mp4 \
+    <span class="text-[var(--accent-amber)]">--mode</span> smart_crop \
+    <span class="text-[var(--accent-amber)]">--aspect</span> 9:16 \
+    <span class="text-[var(--accent-amber)]">--preset</span> hormozi \
+    <span class="text-[var(--accent-amber)]">--engine</span> whisper-vulkan</code></pre>
+
+          <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-xl bg-[#070a0f] border border-[var(--border-subtle)] p-4">
+              <span class="font-mono-hud text-[0.68rem] text-[var(--accent-amber)]">01 · ASR</span>
+              <p class="mt-1.5 text-sm font-semibold text-[var(--ink-bone)]">whisper.cpp Vulkan</p>
+              <p class="mt-1 text-xs text-[var(--ink-silver)]">~8× vs ~3× CPU with automatic fallback.</p>
+            </div>
+            <div class="rounded-xl bg-[#070a0f] border border-[var(--border-subtle)] p-4">
+              <span class="font-mono-hud text-[0.68rem] text-[var(--accent-amber)]">02 · CV</span>
+              <p class="mt-1.5 text-sm font-semibold text-[var(--ink-bone)]">YuNet ONNX</p>
+              <p class="mt-1 text-xs text-[var(--ink-silver)]">Smooth active-speaker vertical camera pan.</p>
+            </div>
+            <div class="rounded-xl bg-[#070a0f] border border-[var(--border-subtle)] p-4">
+              <span class="font-mono-hud text-[0.68rem] text-[var(--accent-amber)]">03 · GUI</span>
+              <p class="mt-1.5 text-sm font-semibold text-[var(--ink-bone)]">Workbench :8765</p>
+              <p class="mt-1 text-xs text-[var(--ink-silver)]">Word-snapped timeline &amp; corrections.yaml.</p>
+            </div>
+          </div>
+        </a>
+      </div>
+    </article>
+
+    <!-- ===================================================================
+         SUPPORTING WEB CRAFT INDEX (Cursor-Following Framed Preview)
+         =================================================================== -->
+    <div id="web-craft" data-reveal class="mt-28 pt-12 border-t border-[var(--border-hairline)]">
+      <div class="flex flex-wrap items-baseline justify-between gap-4 mb-8">
+        <h3 class="text-lg sm:text-xl font-semibold text-[var(--ink-bone)]">
+          {isEs ? 'Interfaces web y dirección visual' : 'Web interfaces & visual craft'}
+        </h3>
+        <span class="text-xs text-[var(--ink-muted)]">
+          {isEs ? 'Pasa el cursor para previsualizar' : 'Hover a row to preview'}
+        </span>
+      </div>
+
+      <div class="work-index border-t border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)]">
+        {
+          [
+            { project: spotProject, img: optSpot.src, domain: 'ux-design-peach.vercel.app' },
+            { project: nanaProject, img: optNana.src, domain: 'nana-makeup.vercel.app' },
+          ].map(({ project, img, domain }) => (
+            <article
+              class="work-index-row py-9 lg:py-12"
+              data-preview-img={img}
+              data-preview-domain={domain}
+            >
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div>
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-cursor-label={isEs ? 'Visitar' : 'Visit'}
+                    class="block group"
+                  >
+                    <h4 class="work-index-title type-monumental text-[clamp(2.2rem,5vw,4.2rem)] text-[var(--ink-bone)]">
+                      {project.title}
+                    </h4>
+                  </a>
+                  <p class="mt-3 max-w-[54ch] text-sm sm:text-base leading-relaxed text-[var(--ink-silver)]">
+                    {project.description}
+                  </p>
+                  <div class="mt-4 flex flex-wrap items-center gap-5 text-xs sm:text-sm">
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-[var(--accent-amber)] hover:underline font-medium"
+                    >
+                      {t.webCraft.liveDemo} ↗
+                    </a>
+                    <a
+                      href={project.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
+                    >
+                      {t.webCraft.githubSource} ↗
+                    </a>
+                  </div>
+                </div>
+
+                <div class="lg:text-right text-xs text-[var(--ink-silver)] shrink-0">
+                  <span class="block font-mono-hud">{project.stack.join(' · ')}</span>
+                  <span class="mt-1 block text-[var(--ink-muted)]">{project.subtitle}</span>
+                </div>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Cursor-Following Visual Preview (desktop fine-pointer only) -->
+  <div id="work-floating-preview" aria-hidden="true" class="hidden lg:block">
+    <img id="work-preview-img" src={optSpot.src} alt="" class="w-full h-full object-cover object-top" />
+    <span
+      id="work-preview-domain"
+      class="absolute bottom-2.5 left-2.5 rounded-full bg-[#080b10]/88 border border-[var(--border-hairline)] px-3 py-1 font-mono-hud text-[0.65rem] text-[var(--ink-bone)]"
+    >
+      ux-design-peach.vercel.app
+    </span>
+  </div>
+</section>
+
+<script>
+  const initSelectedWork = () => {
+    // Cover Studio mode tabs
+    const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-cs-mode-btn]');
+    const summaryOut = document.getElementById('cs-mode-summary-out');
+    const metricOut = document.getElementById('cs-mode-metric-out');
+    const panelEl = document.getElementById('cs-mode-detail-panel');
+
+    modeBtns.forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        modeBtns.forEach((b) => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        const summary = btn.getAttribute('data-cs-summary');
+        const metric = btn.getAttribute('data-cs-metric');
+        if (summaryOut && summary) summaryOut.textContent = summary;
+        if (metricOut && metric) metricOut.textContent = metric;
+        if (panelEl) panelEl.setAttribute('aria-labelledby', btn.id);
+      });
+    });
+
+    // Cursor-following preview for Web Craft rows (portaled to document.body so fixed positioning is always viewport-relative)
+    const previewBox = document.getElementById('work-floating-preview');
+    const previewImg = document.getElementById('work-preview-img') as HTMLImageElement | null;
+    const previewDomain = document.getElementById('work-preview-domain');
+
+    if (previewBox && previewImg) {
+      if (previewBox.parentElement !== document.body) {
+        document.body.appendChild(previewBox);
+      }
+
+      const placePreview = (clientX: number, clientY: number) => {
+        const x = Math.min(window.innerWidth - 390, Math.max(24, clientX + 28));
+        const y = Math.min(window.innerHeight - 250, Math.max(76, clientY - 110));
+        previewBox.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(1)`;
+      };
+
+      document.querySelectorAll<HTMLElement>('[data-preview-img]').forEach((row) => {
+        if (row.dataset.previewBound === 'true') return;
+        row.dataset.previewBound = 'true';
+
+        const imgSrc = row.getAttribute('data-preview-img') || '';
+        const domain = row.getAttribute('data-preview-domain') || '';
+
+        row.addEventListener('pointerenter', (e) => {
+          if (e.pointerType === 'touch') return;
+          if (imgSrc) previewImg.src = imgSrc;
+          if (previewDomain) previewDomain.textContent = domain;
+          placePreview(e.clientX, e.clientY);
+          previewBox.classList.add('is-visible');
+        });
+
+        row.addEventListener(
+          'pointermove',
+          (e) => {
+            if (e.pointerType === 'touch') return;
+            placePreview(e.clientX, e.clientY);
+            if (!previewBox.classList.contains('is-visible')) {
+              if (imgSrc) previewImg.src = imgSrc;
+              if (previewDomain) previewDomain.textContent = domain;
+              previewBox.classList.add('is-visible');
+            }
+          },
+          { passive: true }
+        );
+
+        row.addEventListener('pointerleave', () => {
+          previewBox.classList.remove('is-visible');
+        });
+      });
+    }
+  };
+
+  if (document.readyState !== 'loading') {
+    initSelectedWork();
+  }
+  document.addEventListener('astro:page-load', initSelectedWork);
+  document.addEventListener('astro:before-swap', () => {
+    document.getElementById('work-floating-preview')?.remove();
+  });
+</script>

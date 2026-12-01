@@ -1,0 +1,101 @@
+---
+import { getContent, type Locale } from '../data/i18n';
+
+export interface Props {
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const t = getContent(locale);
+const isEs = locale === 'es';
+
+const wordsLine1 = t.motto.line1.split(/\s+/);
+const wordsLine2 = t.motto.line2Highlight.split(/\s+/);
+---
+
+<section
+  id="motto"
+  aria-labelledby="motto-heading"
+  data-stage-shape="monolith"
+  data-surface="dark"
+  data-pin-recede="contact"
+  data-code-tag="PHILOSOPHY · 2D RIGID-BODY BREAK-IT + CONSOLE TOASTS"
+  class="surface-dark scene-pinned z-[6] min-h-[100svh] border-b border-[var(--border-subtle)] overflow-hidden flex items-center"
+>
+  <div
+    id="motto-stage"
+    data-reveal
+    data-pin-inner
+    class="relative max-w-[1440px] w-full mx-auto px-5 sm:px-10 py-28 lg:py-36 min-h-[82svh] flex flex-col items-center justify-center text-center"
+  >
+    <div
+      class="motto-headline-wrap group relative select-none cursor-default"
+      data-cursor-label={isEs ? 'Revelar' : 'Inspect'}
+    >
+      <!-- Monumental Breakable Statement (Words act as real rigid bodies under Break It!) -->
+      <h2
+        id="motto-heading"
+        aria-label={`${t.motto.line1} ${t.motto.line2Highlight}`}
+        class="motto-primary type-monumental text-[clamp(3rem,8.5vw,7.4rem)] leading-[0.94] text-[var(--ink-bone)] transition-opacity duration-300 group-hover:opacity-15"
+      >
+        <span class="block">
+          {
+            wordsLine1.map((word) => (
+              <span data-motto-body class="inline-block mr-[0.22em] last:mr-0 will-change-transform">
+                {word}
+              </span>
+            ))
+          }
+        </span>
+        <span class="block text-[var(--accent-amber)]">
+          {
+            wordsLine2.map((word) => (
+              <span data-motto-body class="inline-block mr-[0.22em] last:mr-0 will-change-transform">
+                {word}
+              </span>
+            ))
+          }
+        </span>
+      </h2>
+
+      <!-- Honest Hover Reveal -->
+      <div
+        aria-hidden="true"
+        class="motto-honest pointer-events-none absolute inset-0 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+      >
+        <p class="type-monumental text-[clamp(1.75rem,4.4vw,3.8rem)] leading-[1.08] text-[var(--ink-bone)]">
+          {t.motto.honestLine1}
+          <span class="block text-[var(--accent-amber)]">{t.motto.honestLine2}</span>
+        </p>
+      </div>
+    </div>
+
+    <p data-motto-body class="mt-8 text-sm sm:text-base text-[var(--ink-silver)] will-change-transform">
+      {t.motto.honestLine1} {t.motto.honestLine2}
+    </p>
+
+    <div class="mt-9 flex flex-wrap items-center justify-center gap-3">
+      <button
+        id="motto-break-btn"
+        type="button"
+        aria-pressed="false"
+        data-magnetic
+        data-label-break={t.motto.breakBtn}
+        data-label-fix={t.motto.fixBtn}
+        class="pill-ghost px-6 py-2.5 text-xs sm:text-sm cursor-pointer"
+      >
+        {t.motto.breakBtn}
+      </button>
+
+      <button
+        type="button"
+        data-xray-toggle
+        data-motto-body
+        class="pill-ghost px-5 py-2.5 text-xs sm:text-sm text-[var(--ink-silver)] hover:text-[var(--ink-bone)] inline-flex items-center gap-2 cursor-pointer will-change-transform"
+      >
+        <span class="font-mono-hud text-[var(--accent-amber)]">&lt;/&gt;</span>
+        <span>{t.dock.showCodeTooltip}</span>
+      </button>
+    </div>
+  </div>
+</section>

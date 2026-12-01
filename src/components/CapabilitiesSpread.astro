@@ -1,0 +1,57 @@
+---
+import { getContent, type Locale } from '../data/i18n';
+
+export interface Props {
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const t = getContent(locale);
+const isEs = locale === 'es';
+---
+
+<section
+  id="capabilities"
+  aria-labelledby="capabilities-heading"
+  data-stage-shape="web-craft"
+  data-surface="light"
+  data-curtain
+  data-code-tag="CAPABILITIES · ALABASTER HAIRLINE MATRIX"
+  class="surface-sand scene-curtain z-[4]"
+>
+  <div class="max-w-[1440px] mx-auto px-5 sm:px-10 py-28 lg:py-36">
+    <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[var(--border-sand)] text-xs text-[var(--ink-sand-secondary)]">
+      <span class="font-medium text-[var(--ink-sand-primary)]">
+        (03) {isEs ? 'Qué construyo' : 'What I build'}
+      </span>
+      <span>{isEs ? 'Del hardware al navegador' : 'From metal to browser'}</span>
+    </div>
+
+    <h2
+      id="capabilities-heading"
+      data-words
+      class="mt-12 type-editorial-light text-3xl sm:text-5xl lg:text-[3.8rem] leading-[1.06] text-[var(--ink-sand-primary)] max-w-[22ch]"
+    >
+      {t.about.capabilitiesHeading}
+    </h2>
+
+    <!-- Open Hairline 3x2 Matrix (Zero nested cards · Crisp Obsidian Invert on Hover) -->
+    <div data-reveal class="mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-2">
+      {
+        t.about.capabilities.map((cap) => (
+          <div class="cap-cell p-6 sm:p-8 cursor-default">
+            <span class="cap-num font-mono-hud text-xs font-medium text-[var(--accent-amber-on-sand)]">
+              {cap.num}
+            </span>
+            <h3 class="mt-4 type-monumental text-2xl sm:text-[1.9rem] text-[var(--ink-sand-primary)]">
+              {cap.title}
+            </h3>
+            <p class="cap-desc mt-3.5 text-sm leading-relaxed text-[var(--ink-sand-secondary)]">
+              {cap.desc}
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>

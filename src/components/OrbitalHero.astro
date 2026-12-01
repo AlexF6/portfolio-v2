@@ -1,381 +1,521 @@
 ---
-import { PROFILE, COVER_STUDIO, CLIPS_STUDIO } from '../data/portfolio';
+import { getContent, type Locale } from '../data/i18n';
+
+export interface Props {
+  locale?: Locale;
+}
+
+const { locale = 'en' } = Astro.props;
+const t = getContent(locale);
+const isEs = locale === 'es';
 ---
 
 <section
   id="stage-shell"
-  aria-label="Interactive 3D showcase stage"
-  class="px-3 sm:px-5 pt-3"
-  data-code-tag="THREE.JS · ORBITAL TORUS + 4,800 GLSL PARTICLES"
+  aria-label="Hero showcase"
+  data-stage-shape="orbital"
+  data-surface="dark"
+  data-pin-recede="about"
+  data-code-tag="HERO · AUDIO-REACTIVE 3D SPECTROGRAM STAGE"
+  class="surface-hero scene-pinned z-[1] min-h-[100svh] flex flex-col justify-end overflow-hidden"
 >
+  <!-- Subtle ambient studio radial glow behind the 3D spectrogram -->
   <div
-    id="orbital-stage"
-    class="cinema-frame relative overflow-hidden bg-[var(--bg-obsidian)] min-h-[580px] sm:min-h-[650px] lg:h-[calc(100svh-8.75rem)] lg:max-h-[820px] flex flex-col justify-between"
+    class="pointer-events-none absolute inset-0"
+    style="background: radial-gradient(62% 52% at 50% 42%, rgba(233, 180, 76, 0.065), rgba(14, 24, 38, 0.25) 48%, rgba(8, 11, 16, 0.92) 100%);"
+    aria-hidden="true"
+  ></div>
+
+  <!-- Lower + Right Readability Scrim so Hero typography stays effortless over the 3D terrain -->
+  <div
+    class="pointer-events-none absolute inset-x-0 bottom-0 h-[56%]"
+    style="background: linear-gradient(to top, rgba(8, 11, 16, 0.96) 0%, rgba(8, 11, 16, 0.72) 55%, transparent 100%);"
+    aria-hidden="true"
+  ></div>
+  <div
+    class="pointer-events-none absolute bottom-0 right-0 w-full lg:w-[58%] h-[64%]"
+    style="background: radial-gradient(75% 75% at 72% 72%, rgba(8, 11, 16, 0.86) 0%, rgba(8, 11, 16, 0.45) 55%, transparent 100%);"
+    aria-hidden="true"
+  ></div>
+
+  <!-- Museum-Grade Asymmetric Bottom Stage Anchors (Full Breathing Center Stage Above) -->
+  <div
+    id="hero-standard-ui"
+    data-pin-inner
+    class="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-10 pt-28 pb-24 sm:pb-28 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-end"
   >
-    <!-- Live Three.js WebGL2 Canvas -->
-    <canvas
-      id="orbital-canvas"
-      class="absolute inset-0 w-full h-full block"
-      aria-hidden="true"
-    ></canvas>
-
-    <!-- Static Geometric SVG Fallback (only revealed if WebGL fails or context is lost) -->
-    <div
-      id="orbital-fallback"
-      hidden
-      aria-hidden="true"
-      class="pointer-events-none absolute inset-0 flex items-center justify-center"
-    >
-      <svg viewBox="0 0 600 600" class="w-[min(78vw,460px)] h-auto opacity-45" fill="none">
-        <ellipse cx="300" cy="300" rx="220" ry="125" transform="rotate(-28 300 300)" stroke="#F5F5F2" stroke-width="1" />
-        <ellipse cx="300" cy="300" rx="215" ry="145" transform="rotate(34 300 300)" stroke="#F5F5F2" stroke-opacity="0.55" stroke-width="1" />
-        <circle cx="300" cy="300" r="158" stroke="#F5F5F2" stroke-opacity="0.35" stroke-dasharray="3 6" stroke-width="1.2" />
-        <circle cx="300" cy="300" r="108" stroke="#F5F5F2" stroke-opacity="0.28" stroke-dasharray="2 5" stroke-width="1" />
-      </svg>
-    </div>
-
-    <!-- Subtle radial vignette so corner HUDs stay razor-sharp -->
-    <div
-      class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,transparent_28%,rgba(6,7,8,0.68)_100%)]"
-      aria-hidden="true"
-    ></div>
-
-    <!-- Standard Hero Overlay (fades cleanly when ENTER 3D EXPERIENCE is active) -->
-    <div id="hero-standard-ui" class="hero-standard-ui relative z-10 flex-1 flex flex-col justify-between p-5 sm:p-8 lg:p-10">
-      <div class="flex-1 relative flex items-center justify-center">
-        <!-- Left Flanking Monograph Card: 01 Cover Studio -->
-        <a
-          href={COVER_STUDIO.href}
-          data-morph-hover="cover-studio"
-          class="flank-card hidden lg:block absolute left-0 top-1/2 -translate-y-1/2 w-[238px] xl:w-[264px] p-5 text-left group"
-          data-code-tag="HOVER · MORPH HARMONIC"
-        >
-          <span class="block font-mono-hud text-sm text-[var(--ink-silver)]">01 /</span>
-          <span
-            class="mt-1.5 block text-base font-bold tracking-[-0.015em] text-[var(--ink-bone)] group-hover:text-white"
-          >
-            {COVER_STUDIO.title}
-          </span>
-          <p class="mt-2 text-xs leading-relaxed text-[var(--ink-silver)]">
-            Rust Lock-Free Audio · ONNX DirectML · 6-Stem Separation
-          </p>
-        </a>
-
-        <!-- Monumental Centerpiece Display Identity -->
-        <div class="text-center select-none pointer-events-none px-2">
-          <h1
-            class="font-display font-extrabold uppercase text-[var(--ink-bone)] tracking-[-0.03em] leading-[0.94] text-[clamp(2.55rem,7vw,5.85rem)] drop-shadow-[0_4px_24px_rgba(6,7,8,0.85)]"
-          >
-            ALEXSANDER<br />GONZÁLEZ
-          </h1>
-          <p class="mt-4 md:hidden font-mono-hud text-[0.72rem] tracking-[0.06em] uppercase text-[var(--ink-silver)]">
-            {PROFILE.role}
+    <!-- Bottom-Left: Rotating Medellín Globe + Live Time + Interactive Audio-Reactive Trigger -->
+    <div class="lg:col-span-5 flex flex-col items-start gap-5 order-2 lg:order-1">
+      <div class="flex items-center gap-4">
+        <canvas
+          id="hero-globe-canvas"
+          width="88"
+          height="88"
+          aria-hidden="true"
+          class="w-[64px] h-[64px] sm:w-[76px] sm:h-[76px] shrink-0"
+        ></canvas>
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 text-sm text-[var(--ink-bone)] font-medium">
+            <span>Medellín</span>
+            <span data-medellin-clock class="font-mono-hud text-[var(--accent-amber)]">--:--</span>
+          </div>
+          <p class="text-xs text-[var(--ink-silver)]">
+            {isEs ? 'UTC-5 · Trabajo remoto global' : 'UTC-5 · Working worldwide'}
           </p>
         </div>
-
-        <!-- Right Flanking Monograph Card: 02 Clips -->
-        <a
-          href={CLIPS_STUDIO.href}
-          data-morph-hover="clips"
-          class="flank-card hidden lg:block absolute right-0 top-1/2 -translate-y-1/2 w-[238px] xl:w-[264px] p-5 text-left group"
-          data-code-tag="HOVER · MORPH 9:16 PRISM"
-        >
-          <span class="block font-mono-hud text-sm text-[var(--ink-silver)]">02 /</span>
-          <span
-            class="mt-1.5 block text-base font-bold tracking-[-0.015em] text-[var(--ink-bone)] group-hover:text-white"
-          >
-            {CLIPS_STUDIO.title}
-          </span>
-          <p class="mt-2 text-xs leading-relaxed text-[var(--ink-silver)]">
-            <span class="font-mono-hud text-[var(--accent-amber)] font-medium">~8×</span> Realtime Vulkan · YuNet ONNX Smart Crop · FFmpeg
-          </p>
-        </a>
       </div>
 
-      <!-- Center Action Pills + Bottom Corner Precision HUDs -->
-      <div class="space-y-6">
-        <div class="flex flex-wrap items-center justify-center gap-3">
-          <button
-            id="enter-3d-btn"
-            type="button"
-            class="pill-bone px-6 py-3 font-mono-hud text-xs font-semibold tracking-[0.05em] uppercase cursor-pointer"
-          >
-            ENTER 3D EXPERIENCE
-          </button>
-
-          <a
-            href="#work"
-            class="pill-ghost px-6 py-3 font-mono-hud text-xs tracking-[0.05em] uppercase"
-          >
-            SKIP TO CASE STUDIES
-          </a>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-3 font-mono-hud text-[0.72rem] tracking-[0.06em] uppercase">
-          <div class="flex items-center gap-2.5 text-[var(--ink-silver)]">
-            <span>MEDELLÍN · AVAILABLE FOR ROLES</span>
-            <span
-              class="inline-block w-2 h-2 rounded-full bg-[var(--accent-amber)]"
-              aria-hidden="true"
-            ></span>
-          </div>
-
-          <div class="flex items-center gap-2.5 text-[var(--ink-silver)]">
-            <span id="hud-webgl">WEBGL2</span>
-            <span class="text-[var(--ink-muted)]" aria-hidden="true">·</span>
-            <span id="hud-fps" class="text-[var(--accent-amber)] font-medium">60 FPS</span>
-            <span class="text-[var(--ink-muted)]" aria-hidden="true">·</span>
-            <button
-              type="button"
-              data-copy-email={PROFILE.email}
-              class="text-[var(--ink-bone)] hover:text-[var(--accent-amber)] transition-colors cursor-pointer"
-            >
-              COPY EMAIL
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Interactive 3D Experience HUD (appears when ENTER 3D EXPERIENCE is clicked) -->
-    <div
-      id="experience-hud"
-      aria-hidden="true"
-      inert
-      class="absolute inset-0 z-20 p-5 sm:p-8 flex flex-col justify-between pointer-events-none"
-    >
-      <div class="flex items-center justify-between gap-4 pointer-events-auto">
-        <span class="font-mono-hud text-xs tracking-[0.06em] uppercase text-[var(--accent-amber)]">
-          3D INTERACTIVE ORBIT · DRAG TO ROTATE
+      <!-- Direct Audio-Reactive Signal Trigger (drives the 3D WebGL ridges live via AnalyserNode!) -->
+      <button
+        type="button"
+        data-audio-toggle
+        aria-pressed="false"
+        data-label-on={isEs ? 'Audio vivo · Escuchando onda 3D' : 'Live synth · Driving 3D terrain'}
+        data-label-off={isEs ? 'Activar audio reactivo 3D' : 'Turn on live 3D audio'}
+        class="group inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-stage)]/70 backdrop-blur-md text-xs text-[var(--ink-silver)] hover:border-[var(--accent-amber)] hover:text-[var(--ink-bone)] transition-colors cursor-pointer"
+      >
+        <span class="audio-eq" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
         </span>
+        <span data-audio-label>{isEs ? 'Activar audio reactivo 3D' : 'Turn on live 3D audio'}</span>
+      </button>
+    </div>
+
+    <!-- Bottom-Right: Quiet Architectural Light-Weight Statement + Single Primary Action -->
+    <div class="lg:col-span-6 lg:col-start-7 flex flex-col items-start order-1 lg:order-2">
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        class="text-[var(--ink-silver)] mb-5 hidden sm:block"
+        aria-hidden="true"
+      >
+        <path d="M5 5l10 10M15 7v8H7" />
+      </svg>
+
+      <h1
+        data-words
+        class="type-editorial-light text-[var(--ink-bone)] text-[clamp(2.35rem,4.4vw,3.75rem)] leading-[1.08] max-w-[15ch] text-balance"
+      >
+        {t.hero.headline}
+      </h1>
+
+      <p class="mt-4 max-w-[44ch] text-sm sm:text-base leading-relaxed text-[var(--ink-silver)]">
+        {t.hero.tagline}
+      </p>
+
+      <div class="mt-7 flex flex-wrap items-center gap-5">
+        <a
+          href="#work"
+          data-magnetic
+          data-cursor-label={isEs ? 'Ver obra' : 'See work'}
+          class="pill-bone px-6 py-3 text-sm"
+        >
+          {isEs ? 'Ver proyectos' : 'See the work'}
+        </a>
+
+        <a
+          href="#about"
+          class="group inline-flex items-center gap-2 text-sm text-[var(--ink-bone)] hover:text-[var(--accent-amber)] transition-colors"
+        >
+          <span>{isEs ? 'Sobre mí' : 'About me'}</span>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            class="transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5"
+            aria-hidden="true"
+          >
+            <path d="M4 4l8 8M12 6v6H6" />
+          </svg>
+        </a>
 
         <button
-          id="exit-3d-btn"
+          id="enter-3d-btn"
           type="button"
-          class="pill-ghost px-4 py-2 font-mono-hud text-xs tracking-[0.05em] uppercase cursor-pointer"
+          data-cursor-label="3D Story"
+          class="inline-flex items-center gap-1.5 text-sm text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors cursor-pointer"
         >
-          EXIT 3D [ ESC ]
+          <span>{isEs ? 'Viaje 3D' : '3D Story'}</span>
         </button>
       </div>
-
-      <div class="pointer-events-auto flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div class="flank-card p-5 max-w-md">
-          <p id="exp-waypoint-title" class="font-display text-lg font-bold text-[var(--ink-bone)]">
-            00 / ORBITAL CORE
-          </p>
-          <p id="exp-waypoint-desc" class="mt-1.5 text-xs leading-relaxed text-[var(--ink-silver)]">
-            Drag anywhere on the stage to orbit the wireframe torus and perturb the 4,800-particle GLSL field. Select a flagship formation below to morph the geometry live.
-          </p>
-          <a
-            id="exp-waypoint-link"
-            href="#work"
-            hidden
-            class="mt-3 items-center gap-2 font-mono-hud text-xs text-[var(--accent-amber)] hover:underline"
-          >
-            <span>OPEN CASE STUDY</span>
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-              <path d="M3 8h10M9 4l4 4-4 4" />
-            </svg>
-          </a>
-        </div>
-
-        <div
-          role="group"
-          aria-label="Morph 3D formation"
-          class="flex flex-wrap gap-2"
-        >
-          <button
-            type="button"
-            data-exp-morph="orbital"
-            aria-pressed="true"
-            class="arch-node px-3.5 py-2 font-mono-hud text-xs uppercase cursor-pointer"
-          >
-            00 Orbital
-          </button>
-          <button
-            type="button"
-            data-exp-morph="cover-studio"
-            aria-pressed="false"
-            class="arch-node px-3.5 py-2 font-mono-hud text-xs uppercase cursor-pointer"
-          >
-            01 Cover Studio
-          </button>
-          <button
-            type="button"
-            data-exp-morph="clips"
-            aria-pressed="false"
-            class="arch-node px-3.5 py-2 font-mono-hud text-xs uppercase cursor-pointer"
-          >
-            02 Clips 9:16
-          </button>
-          <button
-            type="button"
-            data-exp-morph="web-craft"
-            aria-pressed="false"
-            class="arch-node px-3.5 py-2 font-mono-hud text-xs uppercase cursor-pointer"
-          >
-            03 Web Craft
-          </button>
-        </div>
-      </div>
     </div>
-  </div>
-
-  <!-- Mobile Flagship Quick Access Cards (below framed 3D stage on <lg) -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 lg:hidden">
-    <a href={COVER_STUDIO.href} class="flank-card p-4 block">
-      <span class="font-mono-hud text-xs text-[var(--ink-silver)]">01 /</span>
-      <span class="block mt-1 font-bold text-sm text-[var(--ink-bone)]">{COVER_STUDIO.title}</span>
-      <span class="block mt-1 text-xs text-[var(--ink-silver)]">Rust Lock-Free Audio · ONNX DirectML</span>
-    </a>
-    <a href={CLIPS_STUDIO.href} class="flank-card p-4 block">
-      <span class="font-mono-hud text-xs text-[var(--ink-silver)]">02 /</span>
-      <span class="block mt-1 font-bold text-sm text-[var(--ink-bone)]">{CLIPS_STUDIO.title}</span>
-      <span class="block mt-1 text-xs text-[var(--ink-silver)]">
-        <span class="font-mono-hud text-[var(--accent-amber)]">~8×</span> Realtime Vulkan · YuNet Smart Crop
-      </span>
-    </a>
   </div>
 </section>
 
 <script>
   import { mountOrbitalStage, type MorphTarget } from '../scripts/orbitalStage';
+  import { ambientAudio } from '../scripts/ambientAudio';
 
-  const canvas = document.getElementById('orbital-canvas') as HTMLCanvasElement | null;
-  const stage = document.getElementById('orbital-stage');
-  const fallbackEl = document.getElementById('orbital-fallback');
-  const standardUi = document.getElementById('hero-standard-ui') as (HTMLElement & { inert: boolean }) | null;
-  const enterBtn = document.getElementById('enter-3d-btn') as HTMLButtonElement | null;
-  const hudFps = document.getElementById('hud-fps');
-  const hudWebgl = document.getElementById('hud-webgl');
-  const xrayWebglStats = document.getElementById('xray-webgl-stats');
+  interface StoryChapter {
+    num: string;
+    tag: string;
+    headline: string;
+    body: string;
+    shape: MorphTarget;
+    actionType?: string;
+    actionLabel?: string;
+  }
 
-  const activateStaticFallback = () => {
-    if (fallbackEl) fallbackEl.hidden = false;
-    if (canvas) canvas.hidden = true;
-    if (enterBtn) enterBtn.hidden = true;
-    if (hudWebgl) hudWebgl.textContent = 'STATIC';
-    if (hudFps) hudFps.textContent = 'FALLBACK';
-    if (xrayWebglStats) xrayWebglStats.textContent = 'WEBGL UNAVAILABLE · SVG GEOMETRIC FALLBACK';
+  let stageCleanup: (() => void) | null = null;
+
+  const teardownOrbitalStage = () => {
+    stageCleanup?.();
+    stageCleanup = null;
   };
 
-  if (canvas && stage) {
-    const controller = mountOrbitalStage(canvas, stage, (telemetry) => {
-      if (hudWebgl) hudWebgl.textContent = telemetry.webglVersion;
-      if (hudFps) hudFps.textContent = telemetry.fps === null ? 'REDUCED MOTION' : `${telemetry.fps} FPS`;
-      if (xrayWebglStats) {
-        const rate = telemetry.fps === null ? 'STATIC FRAME' : `${telemetry.fps} FPS`;
-        xrayWebglStats.textContent = `${telemetry.webglVersion} · ${rate} · ${telemetry.particleCount.toLocaleString()} PARTICLES · MODE: ${telemetry.target.toUpperCase()}`;
-      }
-    });
+  /** Full-screen radial particle-swarm transition wipe between Site and Story modes */
+  function runParticleWipe(onMidpoint: () => void) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const wipeCanvas = document.getElementById('mode-wipe-canvas') as HTMLCanvasElement | null;
+    if (reduced || !wipeCanvas) {
+      onMidpoint();
+      return;
+    }
 
-    if (!controller) {
-      activateStaticFallback();
-    } else {
-      canvas.addEventListener('webglcontextlost', (e) => {
+    const ctx = wipeCanvas.getContext('2d');
+    if (!ctx) {
+      onMidpoint();
+      return;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    wipeCanvas.width = Math.round(w * dpr);
+    wipeCanvas.height = Math.round(h * dpr);
+    wipeCanvas.style.width = `${w}px`;
+    wipeCanvas.style.height = `${h}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    wipeCanvas.classList.add('is-active');
+
+    const dots = Array.from({ length: 240 }, () => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 1.5 + Math.random() * 3.2,
+      amber: Math.random() > 0.72,
+      delay: Math.random() * 0.25,
+    }));
+
+    const start = performance.now();
+    const duration = 640;
+    let swapped = false;
+
+    const frame = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      ctx.clearRect(0, 0, w, h);
+
+      // Peak cover at p = 0.5
+      const cover = p < 0.5 ? p * 2 : (1 - p) * 2;
+      const eased = 1 - Math.pow(1 - cover, 2.2);
+
+      ctx.fillStyle = `rgba(8, 11, 16, ${(eased * 0.96).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+
+      for (const d of dots) {
+        const local = Math.max(0, Math.min(1, (cover - d.delay) / (1 - d.delay)));
+        if (local <= 0) continue;
+        ctx.fillStyle = d.amber
+          ? `rgba(233, 180, 76, ${(local * 0.9).toFixed(2)})`
+          : `rgba(242, 244, 247, ${(local * 0.75).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y + (p - 0.5) * 34, d.r * local, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (!swapped && p >= 0.48) {
+        swapped = true;
+        onMidpoint();
+      }
+
+      if (p < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, w, h);
+        wipeCanvas.classList.remove('is-active');
+      }
+    };
+
+    requestAnimationFrame(frame);
+  }
+
+  const initOrbitalHero = () => {
+    teardownOrbitalStage();
+
+    const canvas = document.getElementById('orbital-canvas') as HTMLCanvasElement | null;
+    const globalLayer = document.getElementById('global-orbital-layer');
+    const stageShell = document.getElementById('stage-shell');
+    if (!canvas || !globalLayer || !stageShell) return;
+
+    const fallbackEl = document.getElementById('orbital-fallback');
+    const enterBtn = document.getElementById('enter-3d-btn') as HTMLButtonElement | null;
+
+    const storyStage = document.getElementById('story-stage') as (HTMLElement & { inert: boolean }) | null;
+    const storySkipBtn = document.getElementById('story-skip-site');
+    const storyFinishBtn = document.getElementById('story-finish-site');
+    const storyPrevBtn = document.getElementById('story-prev-btn');
+    const storyNextBtn = document.getElementById('story-next-btn');
+    const storyCopyPanel = document.getElementById('story-copy-panel');
+    const storyGhostNum = document.getElementById('story-ghost-num');
+    const storyChNum = document.getElementById('story-ch-num');
+    const storyChTag = document.getElementById('story-ch-tag');
+    const storyChHeadline = document.getElementById('story-ch-headline');
+    const storyChBody = document.getElementById('story-ch-body');
+    const storyScrollCue = document.getElementById('story-scroll-cue');
+    const storyDots = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-story-dot]'));
+    const storyActions = Array.from(document.querySelectorAll<HTMLElement>('[data-story-action]'));
+
+    let chapters: StoryChapter[] = [];
+    try {
+      chapters = JSON.parse(storyStage?.getAttribute('data-chapters') || '[]');
+    } catch {
+      chapters = [];
+    }
+
+    const activateStaticFallback = () => {
+      if (fallbackEl) fallbackEl.hidden = false;
+      if (canvas) canvas.hidden = true;
+    };
+
+    const controller = mountOrbitalStage(canvas, globalLayer);
+    if (!controller) activateStaticFallback();
+
+    const cleanups: (() => void)[] = [];
+    let currentMode: 'site' | 'story' = 'site';
+    let storyIndex = 0;
+    let lastWheelAt = 0;
+    let touchStartY = 0;
+
+    // Continuously feed real Web Audio FFT energy to the 3D spectrogram & sculptures
+    let audioRaf = 0;
+    const pollAudio = () => {
+      const energy = ambientAudio.getEnergy();
+      controller?.setAudioEnergy(energy);
+      audioRaf = requestAnimationFrame(pollAudio);
+    };
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      audioRaf = requestAnimationFrame(pollAudio);
+      cleanups.push(() => cancelAnimationFrame(audioRaf));
+    }
+
+    // Keep WebGL stage alive across the entire Site scroll for continuous scroll-scrubbed 3D morphs!
+    globalLayer.classList.remove('is-parked');
+    controller?.setParked(false);
+
+    const renderChapter = (nextIdx: number, playAudio = true) => {
+      if (chapters.length === 0) return;
+      const clamped = Math.max(0, Math.min(chapters.length - 1, nextIdx));
+      const ch = chapters[clamped];
+      storyIndex = clamped;
+
+      storyDots.forEach((dot, i) => {
+        if (i === clamped) dot.setAttribute('aria-current', 'step');
+        else dot.removeAttribute('aria-current');
+      });
+
+      if (storyCopyPanel) {
+        storyCopyPanel.classList.add('is-switching');
+        window.setTimeout(() => {
+          if (storyGhostNum) storyGhostNum.textContent = ch.num;
+          if (storyChNum) storyChNum.textContent = ch.num;
+          if (storyChTag) storyChTag.textContent = ch.tag;
+          if (storyChHeadline) storyChHeadline.textContent = ch.headline;
+          if (storyChBody) storyChBody.textContent = ch.body;
+          if (storyScrollCue) storyScrollCue.style.opacity = clamped === 0 ? '1' : '0.45';
+
+          storyActions.forEach((el) => {
+            const type = el.getAttribute('data-story-action');
+            el.hidden = !ch.actionType || type !== ch.actionType;
+          });
+
+          storyCopyPanel.classList.remove('is-switching');
+        }, 160);
+      }
+
+      controller?.setMorphTarget(ch.shape);
+      controller?.triggerShockwave(0.55);
+      if (playAudio) ambientAudio.playChime(clamped);
+    };
+
+    const applyModeImmediate = (mode: 'site' | 'story', opts?: { withSound?: boolean; initial?: boolean }) => {
+      currentMode = mode;
+      document.body.classList.toggle('story-active', mode === 'story');
+      document.getElementById('cinema-cursor')?.classList.remove('has-label', 'is-active');
+
+      if (storyStage) {
+        storyStage.setAttribute('aria-hidden', String(mode !== 'story'));
+        storyStage.inert = mode !== 'story';
+      }
+
+      if (mode === 'story') {
+        globalLayer.classList.remove('is-parked');
+        controller?.setParked(false);
+        if (opts?.withSound) void ambientAudio.setEnabled(true);
+        controller?.setExperienceMode(true);
+        controller?.setThemeSurface('dark');
+        renderChapter(0, !opts?.initial);
+        if (!opts?.initial) controller?.triggerShockwave(0.95);
+      } else {
+        controller?.setExperienceMode(false);
+        globalLayer.classList.remove('is-parked');
+        controller?.setParked(false);
+        if (!opts?.initial) controller?.triggerShockwave(0.7);
+        // Re-sync scroll-scrubbed shape immediately upon returning to Site mode
+        window.dispatchEvent(new Event('scroll'));
+      }
+    };
+
+    const setMode = (mode: 'site' | 'story', opts?: { withSound?: boolean; initial?: boolean }) => {
+      if (opts?.initial || mode === currentMode) {
+        applyModeImmediate(mode, opts);
+        return;
+      }
+      runParticleWipe(() => applyModeImmediate(mode, opts));
+    };
+
+    if (controller) {
+      const onContextLost = (e: Event) => {
         e.preventDefault();
         controller.destroy();
         activateStaticFallback();
-      });
-
-      window.addEventListener('pagehide', () => controller.destroy(), { once: true });
-
-      // Hovering flanking cards morphs the 3D particle lattice live
-      document.querySelectorAll<HTMLElement>('[data-morph-hover]').forEach((el) => {
-        const target = el.getAttribute('data-morph-hover') as MorphTarget | null;
-        if (!target) return;
-        el.addEventListener('pointerenter', () => {
-          if (!document.body.classList.contains('experience-3d')) {
-            controller.setMorphTarget(target);
-          }
-        });
-        el.addEventListener('pointerleave', () => {
-          if (!document.body.classList.contains('experience-3d')) {
-            controller.setMorphTarget('orbital');
-          }
-        });
-      });
-
-      const exitBtn = document.getElementById('exit-3d-btn');
-      const expHud = document.getElementById('experience-hud') as (HTMLElement & { inert: boolean }) | null;
-      const expTitle = document.getElementById('exp-waypoint-title');
-      const expDesc = document.getElementById('exp-waypoint-desc');
-      const expLink = document.getElementById('exp-waypoint-link') as HTMLAnchorElement | null;
-      const morphBtns = document.querySelectorAll<HTMLButtonElement>('[data-exp-morph]');
-
-      const waypointCopy: Record<MorphTarget, { title: string; desc: string; href: string | null }> = {
-        orbital: {
-          title: '00 / ORBITAL CORE',
-          desc: 'Drag anywhere on the stage to orbit the wireframe torus and perturb the GLSL particle field. Pick a project formation to morph live.',
-          href: null,
-        },
-        'cover-studio': {
-          title: '01 / COVER STUDIO — HARMONIC RESONANCE',
-          desc: 'Standing-wave acoustic lattice representing 6-stem ONNX DirectML separation (htdemucs_6s + Basic Pitch) and lock-free Rust WASAPI/ASIO audio.',
-          href: '/projects/cover-studio',
-        },
-        clips: {
-          title: '02 / CLIPS — 9:16 TRACKING PRISM',
-          desc: 'Vertical 9:16 framing prism with centered YuNet ONNX speaker-tracking reticle, powered locally at ~8× realtime via whisper.cpp Vulkan.',
-          href: '/projects/clips',
-        },
-        'web-craft': {
-          title: '03 / WEB CRAFT — SPATIAL CONSTELLATION',
-          desc: 'Expanded geodesic field reflecting interactive Astro + Three.js & editorial storefront interfaces (SPOT-AI and NANA Beauty).',
-          href: '/#web-craft',
-        },
       };
+      canvas.addEventListener('webglcontextlost', onContextLost);
+      cleanups.push(() => canvas.removeEventListener('webglcontextlost', onContextLost));
 
-      const applyWaypointUi = (next: MorphTarget) => {
-        morphBtns.forEach((b) => {
-          b.setAttribute('aria-pressed', String(b.getAttribute('data-exp-morph') === next));
-        });
-        const info = waypointCopy[next];
-        if (expTitle) expTitle.textContent = info.title;
-        if (expDesc) expDesc.textContent = info.desc;
-        if (expLink) {
-          if (info.href) {
-            expLink.href = info.href;
-            expLink.hidden = false;
-            expLink.classList.add('inline-flex');
-          } else {
-            expLink.hidden = true;
-            expLink.classList.remove('inline-flex');
-          }
+      const onScrollMetrics = ((e: CustomEvent<{ heroRatio: number; velocity: number }>) => {
+        if (currentMode === 'site') {
+          controller.setScrollMetrics(e.detail?.heroRatio ?? 0, e.detail?.velocity ?? 0);
         }
-      };
+      }) as EventListener;
+      window.addEventListener('cinema:scroll', onScrollMetrics);
+      cleanups.push(() => window.removeEventListener('cinema:scroll', onScrollMetrics));
 
-      const setExperience = (active: boolean) => {
-        document.body.classList.toggle('experience-3d', active);
-        if (expHud) {
-          expHud.setAttribute('aria-hidden', String(!active));
-          expHud.inert = !active;
-        }
-        if (standardUi) {
-          standardUi.setAttribute('aria-hidden', String(active));
-          standardUi.inert = active;
-        }
-        controller.setExperienceMode(active);
-        if (!active) applyWaypointUi('orbital');
-      };
+      const onScrollMorph = ((e: CustomEvent<{ from: MorphTarget; to: MorphTarget; mix: number; lightMix: number }>) => {
+        if (currentMode !== 'site') return;
+        const d = e.detail;
+        if (d) controller.setScrollMorph(d.from, d.to, d.mix, d.lightMix);
+      }) as EventListener;
+      window.addEventListener('cinema:scroll-morph', onScrollMorph);
+      cleanups.push(() => window.removeEventListener('cinema:scroll-morph', onScrollMorph));
 
-      enterBtn?.addEventListener('click', () => setExperience(true));
-      exitBtn?.addEventListener('click', () => setExperience(false));
-
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && document.body.classList.contains('experience-3d')) {
-          setExperience(false);
-        }
-      });
-
-      morphBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const next = btn.getAttribute('data-exp-morph') as MorphTarget | null;
-          if (!next) return;
-          controller.setMorphTarget(next);
-          applyWaypointUi(next);
-        });
-      });
+      const onShockwave = ((e: CustomEvent<{ strength?: number }>) => {
+        controller.triggerShockwave(e.detail?.strength ?? 1.2);
+      }) as EventListener;
+      window.addEventListener('cinema:shockwave', onShockwave);
+      cleanups.push(() => window.removeEventListener('cinema:shockwave', onShockwave));
     }
-  }
+
+    // Direct entry into Site by default; ?v=story launches straight into 3D Story
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('v') === 'story') {
+      setMode('story', { initial: true });
+    } else {
+      setMode('site', { initial: true });
+      requestAnimationFrame(() => window.dispatchEvent(new Event('scroll')));
+    }
+
+    const onSkipSite = () => setMode('site');
+    const onEnterStoryFromHero = () => setMode('story', { withSound: ambientAudio.isEnabled() });
+    const onPrev = () => renderChapter(storyIndex - 1);
+    const onNext = () => renderChapter(storyIndex + 1);
+
+    storySkipBtn?.addEventListener('click', onSkipSite);
+    storyFinishBtn?.addEventListener('click', onSkipSite);
+    enterBtn?.addEventListener('click', onEnterStoryFromHero);
+    storyPrevBtn?.addEventListener('click', onPrev);
+    storyNextBtn?.addEventListener('click', onNext);
+    cleanups.push(() => {
+      storySkipBtn?.removeEventListener('click', onSkipSite);
+      storyFinishBtn?.removeEventListener('click', onSkipSite);
+      enterBtn?.removeEventListener('click', onEnterStoryFromHero);
+      storyPrevBtn?.removeEventListener('click', onPrev);
+      storyNextBtn?.removeEventListener('click', onNext);
+    });
+
+    storyDots.forEach((dot, idx) => {
+      const onDotClick = () => renderChapter(idx);
+      dot.addEventListener('click', onDotClick);
+      cleanups.push(() => dot.removeEventListener('click', onDotClick));
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-story-action="pulse"], [data-story-action="shatter"]').forEach((btn) => {
+      const onBurst = () => {
+        controller?.triggerShockwave(1.45);
+        ambientAudio.playChime(storyIndex + 3);
+      };
+      btn.addEventListener('click', onBurst);
+      cleanups.push(() => btn.removeEventListener('click', onBurst));
+    });
+
+    const onSetModeEvent = ((e: CustomEvent<{ mode: 'site' | 'story' }>) => {
+      const next = e.detail?.mode;
+      if (next === 'story') setMode('story');
+      if (next === 'site') setMode('site');
+    }) as EventListener;
+    window.addEventListener('cinema:set-mode', onSetModeEvent);
+    cleanups.push(() => window.removeEventListener('cinema:set-mode', onSetModeEvent));
+
+    const onStoryWheel = (e: WheelEvent) => {
+      if (currentMode !== 'story') return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastWheelAt < 560) return;
+      if (Math.abs(e.deltaY) < 18) return;
+      lastWheelAt = now;
+      if (e.deltaY > 0 && storyIndex < chapters.length - 1) renderChapter(storyIndex + 1);
+      else if (e.deltaY < 0 && storyIndex > 0) renderChapter(storyIndex - 1);
+    };
+
+    const onStoryKey = (e: KeyboardEvent) => {
+      if (currentMode !== 'story') return;
+      if (e.key === 'Escape') {
+        setMode('site');
+      } else if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault();
+        renderChapter(storyIndex + 1);
+      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        renderChapter(storyIndex - 1);
+      }
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (currentMode !== 'story') return;
+      touchStartY = e.touches[0]?.clientY ?? 0;
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (currentMode !== 'story') return;
+      const endY = e.changedTouches[0]?.clientY ?? touchStartY;
+      const diff = touchStartY - endY;
+      if (Math.abs(diff) > 48) {
+        renderChapter(diff > 0 ? storyIndex + 1 : storyIndex - 1);
+      }
+    };
+
+    window.addEventListener('wheel', onStoryWheel, { passive: false });
+    window.addEventListener('keydown', onStoryKey);
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    cleanups.push(() => {
+      window.removeEventListener('wheel', onStoryWheel);
+      window.removeEventListener('keydown', onStoryKey);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
+    });
+
+    stageCleanup = () => {
+      cleanups.forEach((fn) => fn());
+      controller?.destroy();
+    };
+  };
+
+  document.addEventListener('astro:page-load', initOrbitalHero);
+  document.addEventListener('astro:before-swap', teardownOrbitalStage);
 </script>

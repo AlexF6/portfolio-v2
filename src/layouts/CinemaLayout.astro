@@ -1,119 +1,575 @@
 ---
+import '@fontsource-variable/archivo/standard.css';
+import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
 import { PROFILE } from '../data/portfolio';
+import { HAS_RESUME } from '../data/resume';
+import { getContent, localizedPath, type Locale } from '../data/i18n';
+import StoryExperience from '../components/StoryExperience.astro';
 
 export interface Props {
   title: string;
   description?: string;
+  locale?: Locale;
   currentRoute?: 'home' | 'cover-studio' | 'clips';
 }
 
 const {
   title,
-  description = `${PROFILE.name} — ${PROFILE.role}. Real-time Rust audio, local ONNX/Vulkan AI pipelines, and interactive WebGL web craft.`,
+  locale = 'en',
   currentRoute = 'home',
 } = Astro.props;
 
+const t = getContent(locale);
+const description = Astro.props.description ?? t.meta.homeDescription;
 const isHome = currentRoute === 'home';
+const isEs = locale === 'es';
+
+const basePath =
+  currentRoute === 'home'
+    ? '/'
+    : currentRoute === 'cover-studio'
+      ? '/projects/cover-studio'
+      : '/projects/clips';
+
+const enHref = localizedPath(basePath, 'en');
+const esHref = localizedPath(basePath, 'es');
+const homeHref = localizedPath('/', locale);
+const coverHref = localizedPath('/projects/cover-studio', locale);
+const clipsHref = localizedPath('/projects/clips', locale);
+
+const site = Astro.site;
+const canonicalUrl = site ? new URL(Astro.url.pathname, site).href : undefined;
+const enAbsUrl = site ? new URL(enHref, site).href : undefined;
+const esAbsUrl = site ? new URL(esHref, site).href : undefined;
+const ogImage = site ? new URL('/og-image.png', site).href : '/og-image.png';
+
+const personJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: PROFILE.name,
+  jobTitle: t.hero.role,
+  description: t.hero.tagline,
+  address: { '@type': 'PostalAddress', addressLocality: 'Medellín', addressCountry: 'CO' },
+  sameAs: [PROFILE.githubUrl, PROFILE.linkedinUrl],
+  ...(site ? { url: site.href } : {}),
+};
+
+const menuLinks = [
+  { num: '01', label: isEs ? 'Sobre mí' : 'About', href: isHome ? '#about' : `${homeHref}#about` },
+  { num: '02', label: isEs ? 'Proyectos' : 'Selected Work', href: isHome ? '#work' : `${homeHref}#work` },
+  { num: '03', label: isEs ? 'Capacidades' : 'Capabilities', href: isHome ? '#capabilities' : `${homeHref}#capabilities` },
+  { num: '04', label: isEs ? 'Trayectoria' : 'Experience', href: isHome ? '#experience' : `${homeHref}#experience` },
+  { num: '05', label: isEs ? 'Filosofía' : 'Philosophy', href: isHome ? '#motto' : `${homeHref}#motto` },
+  { num: '06', label: isEs ? 'Contacto' : 'Contact', href: isHome ? '#contact' : `${homeHref}#contact` },
+];
 ---
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang={locale}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#060708" />
+    <meta name="theme-color" content="#080b10" />
+    <meta name="author" content={PROFILE.name} />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {enAbsUrl && <link rel="alternate" hreflang="en" href={enAbsUrl} />}
+    {esAbsUrl && <link rel="alternate" hreflang="es" href={esAbsUrl} />}
+    {enAbsUrl && <link rel="alternate" hreflang="x-default" href={enAbsUrl} />}
+
+    <!-- Open Graph / social previews -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={isEs ? 'es_CO' : 'en_US'} />
+    <meta property="og:site_name" content={PROFILE.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${PROFILE.name}: ${t.hero.headline}`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(personJsonLd)} />
     <title>{title}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <ClientRouter />
   </head>
 
-  <body class="bg-[var(--bg-obsidian)] text-[var(--ink-bone)]">
+  <body class="text-[var(--ink-bone)]" data-theme="dark">
+    <!-- Direct entry into Site experience; ?v=story deep-links straight into 3D Story -->
+    {
+      isHome && (
+        <script is:inline>
+          (function () {
+            try {
+              var params = new URLSearchParams(window.location.search);
+              if (params.get('v') === 'story') {
+                document.body.classList.add('story-active');
+              }
+            } catch (_) {}
+          })();
+        </script>
+      )
+    }
+
+    <!-- Precision Interactive Cursor Follower & Contextual Badge -->
+    <div id="cinema-cursor" aria-hidden="true">
+      <span id="cinema-cursor-text"></span>
+    </div>
+
+    <!-- Particle-Swarm Mode Transition Wipe Canvas (Site <-> 3D Story) -->
+    <canvas id="mode-wipe-canvas" aria-hidden="true"></canvas>
+
+    <!-- Break-It Console Error Toast Container -->
+    <div id="break-toast-stack" aria-live="polite"></div>
+
     <a
       href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-[var(--ink-bone)] focus:text-[var(--bg-obsidian)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] focus:bg-[var(--accent-amber)] focus:text-[#080b10] focus:px-4 focus:py-2 focus:rounded-full focus:text-sm focus:font-semibold"
     >
-      Skip to main content
+      {t.nav.skipToContent}
     </a>
 
-    <!-- Top Precision HUD Bar (matches Overdrive Comp 3) -->
-    <header
-      class="sticky top-0 z-40 bg-[var(--bg-obsidian)]/92 backdrop-blur-sm border-b border-[var(--border-subtle)]"
-    >
-      <div
-        class="px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-4 font-mono-hud text-[0.72rem] sm:text-xs tracking-[0.06em] uppercase"
-      >
-        <a
-          href="/"
-          class="flex items-center gap-2 text-[var(--ink-bone)] hover:text-white truncate"
-        >
-          <span class="font-semibold">{PROFILE.shortName}</span>
-          <span class="hidden md:inline text-[var(--ink-muted)]">/</span>
-          <span class="hidden md:inline text-[var(--ink-silver)]">{PROFILE.role}</span>
-        </a>
+    <!-- Global Fixed Three.js Stage (Owns Hero & Story cleanly; parks off-screen on text sections) -->
+    {
+      isHome && (
+        <div id="global-orbital-layer" aria-hidden="true">
+          <canvas id="orbital-canvas" class="w-full h-full block"></canvas>
 
-        <nav aria-label="Primary navigation" class="flex items-center gap-3 sm:gap-5 shrink-0">
-          <button
-            id="show-code-toggle"
-            type="button"
-            aria-pressed="false"
-            class="text-[var(--ink-bone)] hover:text-[var(--accent-amber)] transition-colors cursor-pointer"
+          <div
+            id="orbital-fallback"
+            hidden
+            class="pointer-events-none absolute inset-0 flex items-center justify-center"
           >
-            [ SHOW CODE ]
-          </button>
-
-          <span class="hidden sm:inline text-[var(--ink-muted)]" aria-hidden="true">·</span>
-          <a
-            href={isHome ? '#work' : '/#work'}
-            class="hidden sm:inline text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
-          >
-            WORK
-          </a>
-
-          <span class="hidden sm:inline text-[var(--ink-muted)]" aria-hidden="true">·</span>
-          <a
-            href={isHome ? '#experience' : '/#experience'}
-            class="hidden sm:inline text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
-          >
-            EXPERIENCE
-          </a>
-
-          <span class="hidden sm:inline text-[var(--ink-muted)]" aria-hidden="true">·</span>
-          <a
-            href={isHome ? '#contact' : '/#contact'}
-            class="text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
-          >
-            CONTACT
-          </a>
-        </nav>
-      </div>
-
-      <!-- Developer X-Ray Live Telemetry Strip (visible when [ SHOW CODE ] is active) -->
-      <div
-        id="xray-telemetry-bar"
-        class="hidden items-center justify-between flex-wrap gap-3 px-4 sm:px-6 lg:px-8 py-2 bg-[#14120c] border-t border-[var(--accent-amber)]/40 font-mono-hud text-[0.7rem] text-[var(--accent-amber)]"
-      >
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span>X-RAY ACTIVE</span>
-          <span>STACK: ASTRO 5 · TAILWIND V4 · THREE.JS WEBGL2</span>
-          <span id="xray-viewport">VIEWPORT: --</span>
-          <span id="xray-webgl-stats">PARTICLES: 4,800 · SHADER: GLSL MORPH</span>
+            <svg viewBox="0 0 600 600" class="w-[min(76vw,440px)] h-auto opacity-35" fill="none">
+              <ellipse cx="300" cy="300" rx="220" ry="125" transform="rotate(-28 300 300)" stroke="#F2F4F7" stroke-width="1" />
+              <ellipse cx="300" cy="300" rx="215" ry="145" transform="rotate(34 300 300)" stroke="#F2F4F7" stroke-opacity="0.55" stroke-width="1" />
+              <circle cx="300" cy="300" r="158" stroke="#E9B44C" stroke-opacity="0.45" stroke-dasharray="3 6" stroke-width="1.2" />
+            </svg>
+          </div>
         </div>
+      )
+    }
+
+    <!-- Real 12-Column X-Ray Grid Overlay (visible only when </> mode is active) -->
+    <div id="xray-grid-overlay" aria-hidden="true">
+      <div class="max-w-[1440px] h-full mx-auto px-5 sm:px-10 grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-12 gap-4">
+        {Array.from({ length: 12 }).map((_, i) => (
+          <div class:list={['xray-grid-col h-full', i >= 4 && 'hidden sm:block', i >= 8 && 'sm:hidden lg:block']} />
+        ))}
+      </div>
+    </div>
+
+    <!-- Real Floating X-Ray Telemetry + Live Source Inspector Card -->
+    <aside
+      id="xray-inspector-card"
+      aria-label={isEs ? 'Inspector de rendimiento y código en vivo' : 'Live browser telemetry and source inspector'}
+    >
+      <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-subtle)]">
+        <span class="text-xs font-semibold text-[var(--ink-bone)]">
+          {isEs ? 'Medido en tu navegador ahora mismo' : 'Measured in your browser, right now'}
+        </span>
         <button
           id="xray-close-btn"
           type="button"
-          class="underline hover:text-white cursor-pointer"
+          aria-label={t.nav.exitXray}
+          class="w-6 h-6 rounded-full inline-flex items-center justify-center text-[var(--ink-silver)] hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
         >
-          EXIT [ SHOW CODE ]
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
         </button>
       </div>
+
+      <dl class="grid grid-cols-3 gap-3 px-4 py-3.5 border-b border-[var(--border-subtle)]">
+        <div>
+          <dt class="text-[0.68rem] text-[var(--ink-muted)]">Largest paint</dt>
+          <dd id="xray-metric-lcp" class="mt-0.5 font-mono-hud text-sm font-semibold text-[var(--ink-bone)]">--</dd>
+        </div>
+        <div>
+          <dt class="text-[0.68rem] text-[var(--ink-muted)]">Layout shift</dt>
+          <dd id="xray-metric-cls" class="mt-0.5 font-mono-hud text-sm font-semibold text-[var(--signal-live)]">0.000</dd>
+        </div>
+        <div>
+          <dt class="text-[0.68rem] text-[var(--ink-muted)]">Transfer</dt>
+          <dd id="xray-metric-weight" class="mt-0.5 font-mono-hud text-sm font-semibold text-[var(--ink-bone)]">--</dd>
+        </div>
+        <div>
+          <dt class="text-[0.68rem] text-[var(--ink-muted)]">Frames / s</dt>
+          <dd id="xray-metric-fps" class="mt-0.5 font-mono-hud text-sm font-semibold text-[var(--accent-amber)]">60</dd>
+        </div>
+        <div>
+          <dt class="text-[0.68rem] text-[var(--ink-muted)]">DOM nodes</dt>
+          <dd id="xray-metric-dom" class="mt-0.5 font-mono-hud text-sm font-semibold text-[var(--ink-bone)]">--</dd>
+        </div>
+        <div>
+          <dt class="text-[0.68rem] text-[var(--ink-muted)]">Viewport</dt>
+          <dd id="xray-metric-vp" class="mt-0.5 font-mono-hud text-[0.72rem] font-medium text-[var(--ink-silver)] truncate">--</dd>
+        </div>
+      </dl>
+
+      <div class="px-4 py-3 overflow-y-auto">
+        <p id="xray-code-file" class="font-mono-hud text-[0.72rem] text-[var(--accent-amber)]">
+          src/scripts/orbitalStage.ts
+        </p>
+        <p id="xray-code-caption" class="mt-1 text-xs leading-relaxed text-[var(--ink-silver)]">
+          Live WebGL2 audio-reactive spectrogram driven by AnalyserNode FFT.
+        </p>
+        <pre class="xray-code-pre mt-3 p-3 rounded-lg bg-[#070a0f] border border-[var(--border-subtle)] overflow-x-auto"><code id="xray-code-body"></code></pre>
+      </div>
+    </aside>
+
+    <!-- Transparent Non-Sticky Top Navigation Bar (Never slices across light bands on scroll) -->
+    <header
+      class:list={[
+        'w-full z-40',
+        isHome ? 'absolute top-0 left-0 right-0 bg-transparent' : 'relative bg-[var(--bg-obsidian)] border-b border-[var(--border-subtle)]',
+      ]}
+    >
+      <div class="max-w-[1440px] mx-auto px-5 sm:px-10 h-20 flex items-center justify-between gap-6 text-sm">
+        <a
+          href={homeHref}
+          class="flex items-center gap-2.5 text-[var(--ink-bone)] hover:text-white font-medium tracking-[-0.01em] truncate"
+        >
+          <span>{PROFILE.name}</span>
+          <span class="inline-flex items-center gap-1" aria-hidden="true">
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-amber)]" />
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-amber)]/40" />
+          </span>
+        </a>
+
+        <div class="hidden xl:flex items-center gap-6 text-[0.84rem] text-[var(--ink-silver)]">
+          <span>{t.hero.role}</span>
+          <span class="inline-flex items-center gap-2 text-[var(--ink-bone)]">
+            <span class="w-2 h-2 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+            <span>{t.hero.availability}</span>
+          </span>
+        </div>
+
+        <nav aria-label="Primary navigation" class="flex items-center gap-6 shrink-0 text-[0.86rem]">
+          <a
+            href={isHome ? '#about' : `${homeHref}#about`}
+            class="hidden md:inline text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
+          >
+            {t.nav.about}
+          </a>
+          <a
+            href={isHome ? '#work' : `${homeHref}#work`}
+            class="hidden sm:inline text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
+          >
+            {t.nav.work}
+          </a>
+          <a
+            href={isHome ? '#experience' : `${homeHref}#experience`}
+            class="hidden lg:inline text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
+          >
+            {t.nav.experience}
+          </a>
+          <a
+            href={isHome ? '#contact' : `${homeHref}#contact`}
+            class="hidden sm:inline text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
+          >
+            {t.nav.contact}
+          </a>
+
+          <button
+            type="button"
+            data-menu-open
+            aria-expanded="false"
+            aria-controls="studio-menu-overlay"
+            class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-[var(--border-hairline-strong)] bg-[var(--bg-obsidian)]/60 text-[var(--ink-bone)] hover:border-[var(--accent-amber)] transition-colors cursor-pointer"
+          >
+            <span>{isEs ? 'Menú' : 'Menu'}</span>
+            <span class="inline-flex items-center gap-1" aria-hidden="true">
+              <span class="w-1 h-1 rounded-full bg-[var(--ink-bone)]" />
+              <span class="w-1 h-1 rounded-full bg-[var(--accent-amber)]" />
+            </span>
+          </button>
+        </nav>
+      </div>
     </header>
+
+    <!-- Floating Circular Menu Trigger (Bottom-Right, reveals cleanly on scroll) -->
+    <button
+      id="floating-menu-btn"
+      type="button"
+      data-menu-toggle
+      aria-expanded="false"
+      aria-controls="studio-menu-overlay"
+      aria-label={isEs ? 'Abrir menú de navegación' : 'Toggle navigation menu'}
+      class="cursor-pointer"
+    >
+      <svg id="floating-menu-icon-open" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 6.5h12M3 11.5h12" />
+      </svg>
+      <svg id="floating-menu-icon-close" class="hidden" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4.5 4.5l9 9M13.5 4.5l-9 9" />
+      </svg>
+    </button>
+
+    <!-- Full-Screen Editorial Studio Menu Overlay -->
+    <div
+      id="studio-menu-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-hidden="true"
+      aria-label={isEs ? 'Navegación principal' : 'Full navigation'}
+      inert
+    >
+      <div class="max-w-[1440px] h-full mx-auto px-5 sm:px-10 py-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+          <span class="text-sm font-medium text-[var(--ink-silver)]">{PROFILE.name}</span>
+          <div class="flex items-center gap-4">
+            <a
+              href={`mailto:${PROFILE.email}`}
+              class="text-sm text-[var(--ink-bone)] hover:text-[var(--accent-amber)] transition-colors inline-flex items-center gap-1.5"
+            >
+              <span>{t.contact.circleCta}</span>
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path d="M5 3h8v8M13 3L3 13" />
+              </svg>
+            </a>
+            <button
+              type="button"
+              data-menu-close
+              aria-label={isEs ? 'Cerrar menú' : 'Close menu'}
+              class="px-3.5 py-1.5 rounded-full border border-[var(--border-hairline-strong)] text-xs text-[var(--ink-bone)] hover:border-[var(--accent-amber)] cursor-pointer"
+            >
+              {isEs ? 'Cerrar' : 'Close'}
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 my-auto py-8 items-center">
+          <nav class="lg:col-span-7 flex flex-col gap-2.5 sm:gap-3" aria-label="Full screen navigation">
+            {
+              menuLinks.map((item, idx) => (
+                <a
+                  href={item.href}
+                  data-menu-link
+                  style={`--menu-delay: ${60 + idx * 45}ms;`}
+                  class="menu-nav-link group inline-flex items-baseline gap-5 sm:gap-7 py-1 text-[var(--ink-bone)]"
+                >
+                  <span class="font-mono-hud text-xs text-[var(--ink-muted)] group-hover:text-[var(--accent-amber)]">
+                    ({item.num})
+                  </span>
+                  <span class="type-monumental text-3xl sm:text-5xl lg:text-[3.8rem]">
+                    {item.label}
+                  </span>
+                </a>
+              ))
+            }
+          </nav>
+
+          <div class="lg:col-span-5 space-y-6 lg:border-l lg:border-[var(--border-subtle)] lg:pl-10">
+            <div>
+              <p class="text-xs text-[var(--ink-muted)]">
+                {isEs ? 'Casos de estudio técnicos' : 'Deep technical case studies'}
+              </p>
+              <div class="mt-3 flex flex-col gap-2.5">
+                <a
+                  href={coverHref}
+                  data-menu-link
+                  class="group flex items-center justify-between p-4 rounded-xl border border-[var(--border-hairline)] hover:border-[var(--accent-amber)] transition-colors"
+                >
+                  <div>
+                    <span class="block text-base font-bold text-[var(--ink-bone)]">Cover Studio</span>
+                    <span class="text-xs text-[var(--ink-silver)]">Rust WASAPI/ASIO · ONNX DirectML · 6 stems</span>
+                  </div>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="text-[var(--accent-amber)] group-hover:translate-x-1 transition-transform" aria-hidden="true">
+                    <path d="M3 8h10M9 4l4 4-4 4" />
+                  </svg>
+                </a>
+                <a
+                  href={clipsHref}
+                  data-menu-link
+                  class="group flex items-center justify-between p-4 rounded-xl border border-[var(--border-hairline)] hover:border-[var(--accent-amber)] transition-colors"
+                >
+                  <div>
+                    <span class="block text-base font-bold text-[var(--ink-bone)]">Clips</span>
+                    <span class="text-xs text-[var(--ink-silver)]">whisper.cpp Vulkan ~8× · YuNet ONNX 9:16</span>
+                  </div>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" class="text-[var(--accent-amber)] group-hover:translate-x-1 transition-transform" aria-hidden="true">
+                    <path d="M3 8h10M9 4l4 4-4 4" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+
+            {
+              isHome && (
+                <div class="pt-4 border-t border-[var(--border-subtle)] flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    id="menu-launch-story"
+                    class="pill-bone px-5 py-2.5 text-xs cursor-pointer"
+                  >
+                    {isEs ? 'Entrar al viaje 3D' : 'Launch 3D Story'}
+                  </button>
+                  <button
+                    type="button"
+                    id="menu-toggle-code"
+                    class="pill-ghost px-4 py-2.5 text-xs cursor-pointer"
+                  >
+                    &lt;/&gt; {t.dock.showCodeTooltip}
+                  </button>
+                </div>
+              )
+            }
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-5 sm:pr-20 text-xs text-[var(--ink-silver)]">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+            <span>Medellín · <span data-medellin-clock class="font-mono-hud text-[var(--accent-amber)]">--:--</span> UTC-5</span>
+          </div>
+          <div class="flex items-center gap-5">
+            <a href={PROFILE.githubUrl} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--ink-bone)]">GitHub</a>
+            <a href={PROFILE.linkedinUrl} target="_blank" rel="noopener noreferrer" class="hover:text-[var(--ink-bone)]">LinkedIn</a>
+            {HAS_RESUME && <a href={PROFILE.resumeUrl} download class="hover:text-[var(--ink-bone)]">{t.nav.cv}</a>}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right-Edge Falling Particle Hourglass (scroll-driven accumulation) -->
+    {
+      isHome && (
+        <canvas
+          id="particle-hourglass"
+          aria-hidden="true"
+          class="hidden md:block fixed right-1.5 top-0 z-30 pointer-events-none"
+        ></canvas>
+      )
+    }
+
+    <!-- Hidden Ruler Targets for Vertical Chapter Sync -->
+    {
+      isHome && (
+        <div class="sr-only" aria-hidden="true">
+          {t.ruler.map((sec, idx) => (
+            <a
+              href={`#${sec.id}`}
+              data-ruler-target={sec.id}
+              data-active={idx === 0 ? 'true' : 'false'}
+              title={sec.label}
+            >
+              {sec.label}
+            </a>
+          ))}
+        </div>
+      )
+    }
+
+    <!-- Full-Screen 8-Chapter 3D Story Journey (Launched smoothly via particle wipe) -->
+    {isHome && <StoryExperience locale={locale} />}
+
+    <!-- Bottom-Left Vertical Active-Section Indicator -->
+    {
+      isHome && (
+        <div
+          id="vertical-chapter-wrap"
+          aria-hidden="true"
+          class="hidden lg:flex fixed left-4 bottom-8 z-30 flex-col items-center gap-2 pointer-events-none"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-amber)]" />
+          <span
+            id="vertical-section-label"
+            class="vertical-chapter text-[0.72rem] tracking-[0.02em]"
+          >
+            (01) {t.ruler[0].label}
+          </span>
+        </div>
+      )
+    }
+
+    <!-- Floating Bottom Capsule Dock (Sentence Case · Adapts between Obsidian & Alabaster) -->
+    <nav
+      aria-label="Experience controls"
+      class="cinema-dock fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-full p-1.5 flex items-center gap-1 text-[0.76rem]"
+    >
+      <button
+        type="button"
+        data-audio-toggle
+        aria-pressed="false"
+        title={t.dock.soundOff}
+        aria-label={t.dock.soundOff}
+        data-label-on={t.dock.soundOn}
+        data-label-off={t.dock.soundOff}
+        class="px-2.5 py-1.5 rounded-full hover:text-[var(--accent-amber)] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+      >
+        <span class="audio-eq" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+      </button>
+
+      <span class="h-3.5 w-[1px] bg-current opacity-15" aria-hidden="true" />
+
+      <button
+        id="dock-code-toggle"
+        type="button"
+        title={t.dock.showCodeTooltip}
+        aria-label={t.dock.showCodeTooltip}
+        aria-pressed="false"
+        class="font-mono-hud text-[0.72rem] px-2.5 py-1.5 rounded-full hover:text-[var(--accent-amber)] transition-colors cursor-pointer"
+      >
+        &lt;/&gt;
+      </button>
+
+      {
+        isHome && (
+          <>
+            <span class="h-3.5 w-[1px] bg-current opacity-15" aria-hidden="true" />
+            <div class="flex items-center gap-0.5" role="group" aria-label="View mode">
+              <button
+                id="dock-mode-site"
+                type="button"
+                aria-pressed="true"
+                class="dock-pill-active px-3.5 py-1.5 rounded-full font-medium transition-colors cursor-pointer"
+              >
+                {t.dock.site}
+              </button>
+              <button
+                id="dock-mode-3d"
+                type="button"
+                aria-pressed="false"
+                class="px-3.5 py-1.5 rounded-full font-medium hover:text-[var(--accent-amber)] transition-colors cursor-pointer"
+              >
+                {t.dock.mode3d}
+              </button>
+            </div>
+          </>
+        )
+      }
+
+      <span class="h-3.5 w-[1px] bg-current opacity-15" aria-hidden="true" />
+
+      <div class="flex items-center gap-0.5" aria-label="Language switcher">
+        <a
+          href={enHref}
+          hreflang="en"
+          aria-current={locale === 'en' ? 'true' : undefined}
+          class={locale === 'en' ? 'dock-pill-active px-2.5 py-1.5 rounded-full font-medium' : 'px-2.5 py-1.5 rounded-full hover:text-[var(--accent-amber)]'}
+        >
+          EN
+        </a>
+        <a
+          href={esHref}
+          hreflang="es"
+          aria-current={locale === 'es' ? 'true' : undefined}
+          class={locale === 'es' ? 'dock-pill-active px-2.5 py-1.5 rounded-full font-medium' : 'px-2.5 py-1.5 rounded-full hover:text-[var(--accent-amber)]'}
+        >
+          ES
+        </a>
+      </div>
+    </nav>
 
     <main id="main-content" class="min-w-0">
       <slot />
@@ -122,53 +578,212 @@ const isHome = currentRoute === 'home';
     <span id="copy-status-live" role="status" aria-live="polite" class="sr-only"></span>
 
     <script>
-      const showCodeBtn = document.getElementById('show-code-toggle');
-      const xrayCloseBtn = document.getElementById('xray-close-btn');
-      const xrayViewport = document.getElementById('xray-viewport');
+      import { initCinemaMotion } from '../scripts/cinemaMotion';
+      import { initExperienceCanvases } from '../scripts/experienceCanvases';
+      import { initXrayInspector } from '../scripts/xrayInspector';
+      import { ambientAudio } from '../scripts/ambientAudio';
 
-      const updateViewportLabel = () => {
-        if (xrayViewport) {
-          xrayViewport.textContent = `VIEWPORT: ${window.innerWidth}×${window.innerHeight}px · DPR ${Math.min(window.devicePixelRatio || 1, 2)}`;
-        }
+      let cleanupCinema: (() => void) | null = null;
+      let cleanupCanvases: (() => void) | null = null;
+      let cleanupXray: (() => void) | null = null;
+      let pageCleanups: (() => void)[] = [];
+
+      const cleanupResources = () => {
+        cleanupCinema?.();
+        cleanupCinema = null;
+        cleanupCanvases?.();
+        cleanupCanvases = null;
+        cleanupXray?.();
+        cleanupXray = null;
+        pageCleanups.forEach((fn) => fn());
+        pageCleanups = [];
       };
 
-      const setShowCode = (enabled: boolean) => {
-        document.body.classList.toggle('show-code', enabled);
-        if (showCodeBtn) {
-          showCodeBtn.setAttribute('aria-pressed', String(enabled));
-          showCodeBtn.textContent = enabled ? '[ HIDE CODE ]' : '[ SHOW CODE ]';
-          showCodeBtn.classList.toggle('text-[var(--accent-amber)]', enabled);
-        }
-        if (enabled) updateViewportLabel();
+      const teardownLayout = () => {
+        cleanupResources();
+        document.body.classList.remove('experience-3d', 'story-active', 'menu-open');
+        document.body.setAttribute('data-theme', 'dark');
       };
 
-      showCodeBtn?.addEventListener('click', () => {
-        setShowCode(!document.body.classList.contains('show-code'));
-      });
+      const mountLayout = () => {
+        cleanupResources();
+        cleanupCinema = initCinemaMotion();
+        cleanupCanvases = initExperienceCanvases();
+        cleanupXray = initXrayInspector();
 
-      xrayCloseBtn?.addEventListener('click', () => setShowCode(false));
-      window.addEventListener('resize', updateViewportLabel, { passive: true });
+        // Sync Web Audio controls
+        const syncAudioUi = () => {
+          const enabled = ambientAudio.isEnabled();
+          document.querySelectorAll<HTMLButtonElement>('[data-audio-toggle]').forEach((btn) => {
+            btn.setAttribute('aria-pressed', String(enabled));
+            const onLbl = btn.getAttribute('data-label-on') || 'Sound on';
+            const offLbl = btn.getAttribute('data-label-off') || 'Sound off';
+            btn.title = enabled ? onLbl : offLbl;
+            btn.setAttribute('aria-label', enabled ? onLbl : offLbl);
+            const txt = btn.querySelector('[data-audio-label]');
+            if (txt) txt.textContent = enabled ? onLbl : offLbl;
+          });
+        };
 
-      // Global clipboard copy for all Copy Email triggers
-      const liveRegion = document.getElementById('copy-status-live');
-      document.querySelectorAll<HTMLButtonElement>('[data-copy-email]').forEach((btn) => {
-        const original = btn.textContent?.trim() || 'COPY EMAIL';
-        btn.addEventListener('click', async () => {
-          const email = btn.getAttribute('data-copy-email');
-          if (!email) return;
-          try {
-            await navigator.clipboard.writeText(email);
-            btn.textContent = 'COPIED';
-            if (liveRegion) liveRegion.textContent = 'Email copied to clipboard.';
-            window.setTimeout(() => {
-              btn.textContent = original;
-              if (liveRegion) liveRegion.textContent = '';
-            }, 2200);
-          } catch {
-            window.location.href = `mailto:${email}`;
-          }
+        const unsubAudio = ambientAudio.subscribe(syncAudioUi);
+        syncAudioUi();
+        pageCleanups.push(unsubAudio);
+
+        document.querySelectorAll<HTMLButtonElement>('[data-audio-toggle]').forEach((btn) => {
+          const onClick = () => void ambientAudio.toggle();
+          btn.addEventListener('click', onClick);
+          pageCleanups.push(() => btn.removeEventListener('click', onClick));
         });
-      });
+
+        // Full-Screen Menu Overlay
+        const menuOverlay = document.getElementById('studio-menu-overlay') as (HTMLElement & { inert: boolean }) | null;
+        const floatingBtn = document.getElementById('floating-menu-btn');
+        const iconOpen = document.getElementById('floating-menu-icon-open');
+        const iconClose = document.getElementById('floating-menu-icon-close');
+
+        const setMenuOpen = (open: boolean) => {
+          document.body.classList.toggle('menu-open', open);
+          if (menuOverlay) {
+            menuOverlay.setAttribute('aria-hidden', String(!open));
+            menuOverlay.inert = !open;
+          }
+          document.querySelectorAll<HTMLButtonElement>('[data-menu-open], [data-menu-toggle]').forEach((b) => {
+            b.setAttribute('aria-expanded', String(open));
+          });
+          iconOpen?.classList.toggle('hidden', open);
+          iconClose?.classList.toggle('hidden', !open);
+        };
+
+        const onMenuOpen = () => setMenuOpen(true);
+        const onMenuClose = () => setMenuOpen(false);
+        const onMenuToggle = () => setMenuOpen(!document.body.classList.contains('menu-open'));
+        const onMenuKey = (e: KeyboardEvent) => {
+          if (e.key === 'Escape' && document.body.classList.contains('menu-open')) {
+            setMenuOpen(false);
+          }
+        };
+
+        document.querySelectorAll<HTMLElement>('[data-menu-open]').forEach((el) => {
+          el.addEventListener('click', onMenuOpen);
+          pageCleanups.push(() => el.removeEventListener('click', onMenuOpen));
+        });
+        document.querySelectorAll<HTMLElement>('[data-menu-close]').forEach((el) => {
+          el.addEventListener('click', onMenuClose);
+          pageCleanups.push(() => el.removeEventListener('click', onMenuClose));
+        });
+        document.querySelectorAll<HTMLElement>('[data-menu-toggle]').forEach((el) => {
+          el.addEventListener('click', onMenuToggle);
+          pageCleanups.push(() => el.removeEventListener('click', onMenuToggle));
+        });
+        document.querySelectorAll<HTMLElement>('[data-menu-link]').forEach((el) => {
+          el.addEventListener('click', onMenuClose);
+          pageCleanups.push(() => el.removeEventListener('click', onMenuClose));
+        });
+
+        const menuStoryBtn = document.getElementById('menu-launch-story');
+        const onMenuStory = () => {
+          setMenuOpen(false);
+          window.dispatchEvent(new CustomEvent('cinema:set-mode', { detail: { mode: 'story' } }));
+        };
+        menuStoryBtn?.addEventListener('click', onMenuStory);
+
+        const syncFloatingMenu = () => {
+          if (!floatingBtn) return;
+          floatingBtn.classList.toggle('is-visible', window.scrollY > 340);
+        };
+        window.addEventListener('scroll', syncFloatingMenu, { passive: true });
+        window.addEventListener('keydown', onMenuKey);
+        syncFloatingMenu();
+        pageCleanups.push(() => {
+          menuStoryBtn?.removeEventListener('click', onMenuStory);
+          window.removeEventListener('scroll', syncFloatingMenu);
+          window.removeEventListener('keydown', onMenuKey);
+        });
+
+        // X-Ray Code Inspector toggles
+        const dockCodeBtn = document.getElementById('dock-code-toggle');
+        const menuCodeBtn = document.getElementById('menu-toggle-code');
+        const xrayCloseBtn = document.getElementById('xray-close-btn');
+        const dockSiteBtn = document.getElementById('dock-mode-site');
+        const dock3dBtn = document.getElementById('dock-mode-3d');
+
+        const setShowCode = (enabled: boolean) => {
+          document.body.classList.toggle('show-code', enabled);
+          if (dockCodeBtn) {
+            dockCodeBtn.setAttribute('aria-pressed', String(enabled));
+            dockCodeBtn.classList.toggle('dock-pill-active', enabled);
+          }
+        };
+
+        const onToggleCode = () => setShowCode(!document.body.classList.contains('show-code'));
+        const onMenuCode = () => {
+          setMenuOpen(false);
+          setShowCode(!document.body.classList.contains('show-code'));
+        };
+        const onCloseXray = () => setShowCode(false);
+
+        document.querySelectorAll<HTMLElement>('[data-xray-toggle]').forEach((btn) => {
+          btn.addEventListener('click', onToggleCode);
+          pageCleanups.push(() => btn.removeEventListener('click', onToggleCode));
+        });
+
+        const syncDockMode = () => {
+          const isStory = document.body.classList.contains('story-active');
+          dockSiteBtn?.classList.toggle('dock-pill-active', !isStory);
+          dockSiteBtn?.setAttribute('aria-pressed', String(!isStory));
+          dock3dBtn?.classList.toggle('dock-pill-active', isStory);
+          dock3dBtn?.setAttribute('aria-pressed', String(isStory));
+        };
+
+        const onDockSite = () => window.dispatchEvent(new CustomEvent('cinema:set-mode', { detail: { mode: 'site' } }));
+        const onDockStory = () => window.dispatchEvent(new CustomEvent('cinema:set-mode', { detail: { mode: 'story' } }));
+
+        const bodyObs = new MutationObserver(syncDockMode);
+        bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        syncDockMode();
+
+        dockCodeBtn?.addEventListener('click', onToggleCode);
+        menuCodeBtn?.addEventListener('click', onMenuCode);
+        xrayCloseBtn?.addEventListener('click', onCloseXray);
+        dockSiteBtn?.addEventListener('click', onDockSite);
+        dock3dBtn?.addEventListener('click', onDockStory);
+
+        pageCleanups.push(() => {
+          bodyObs.disconnect();
+          dockCodeBtn?.removeEventListener('click', onToggleCode);
+          menuCodeBtn?.removeEventListener('click', onMenuCode);
+          xrayCloseBtn?.removeEventListener('click', onCloseXray);
+          dockSiteBtn?.removeEventListener('click', onDockSite);
+          dock3dBtn?.removeEventListener('click', onDockStory);
+        });
+
+        // Copy Email buttons
+        const liveRegion = document.getElementById('copy-status-live');
+        document.querySelectorAll<HTMLButtonElement>('[data-copy-email]').forEach((btn) => {
+          const original = btn.textContent?.trim() || 'Copy email';
+          const copiedLabel = btn.getAttribute('data-copied-label') || 'Copied';
+          const onCopy = async () => {
+            const email = btn.getAttribute('data-copy-email');
+            if (!email) return;
+            try {
+              await navigator.clipboard.writeText(email);
+              btn.textContent = copiedLabel;
+              if (liveRegion) liveRegion.textContent = 'Email copied to clipboard.';
+              window.setTimeout(() => {
+                btn.textContent = original;
+                if (liveRegion) liveRegion.textContent = '';
+              }, 2200);
+            } catch {
+              window.location.href = `mailto:${email}`;
+            }
+          };
+          btn.addEventListener('click', onCopy);
+          pageCleanups.push(() => btn.removeEventListener('click', onCopy));
+        });
+      };
+
+      document.addEventListener('astro:page-load', mountLayout);
+      document.addEventListener('astro:before-swap', teardownLayout);
     </script>
   </body>
 </html>
