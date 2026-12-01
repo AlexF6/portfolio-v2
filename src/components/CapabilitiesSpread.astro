@@ -156,10 +156,76 @@ const isEs = locale === 'es';
     if (!ctx) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const isCompact = window.innerWidth < 768;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const MAX_R = 176;
 
-    // Fine stippled particle swarm (crisp 1.3-2.2px fine grains — zero solid background, airy yet high-contrast)
-    const COUNT = window.innerWidth < 768 ? 5000 : 21200;
+    const hash = (n: number) => {
+      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    };
+
+    // Pre-bake 2 counter-rotating pure-stipple offscreen particle sprites ONCE (~12,000 real dots, ZERO solid fill!)
+    // Drawing 2 sprites + 900 live trailing physics particles is ~20x faster than 21,200 CPU fillRects/frame.
+    const SPRITE_HALF = Math.ceil(MAX_R * 1.18);
+    const SPRITE_SIZE = SPRITE_HALF * 2;
+
+    const bakeStippleSprite = (dotCount: number, seedOffset: number): HTMLCanvasElement => {
+      const off = document.createElement('canvas');
+      off.width = Math.round(SPRITE_SIZE * dpr);
+      off.height = Math.round(SPRITE_SIZE * dpr);
+      const octx = off.getContext('2d');
+      if (!octx) return off;
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Batch by color so fillStyle switches only 3 times during bake
+      const darkDots: number[] = [];
+      const brassDots: number[] = [];
+      const lightDots: number[] = [];
+
+      for (let i = 0; i < dotCount; i++) {
+        const idx = i + seedOffset;
+        const u1 = hash(idx * 1.13 + 0.7);
+        const u2 = hash(idx * 2.37 + 4.1);
+        const u3 = hash(idx * 3.71 + 9.3);
+        const a = u1 * Math.PI * 2;
+        const isRim = i >= dotCount * 0.86;
+        const r = isRim
+          ? (0.92 + Math.pow(u2, 1.7) * 0.14) * MAX_R
+          : Math.pow(u2, 0.56) * 0.96 * MAX_R;
+        const x = SPRITE_HALF + Math.cos(a) * r;
+        const y = SPRITE_HALF + Math.sin(a) * r;
+        const sz = isRim ? 1.1 + u3 * 0.9 : 3.05 + u3 * 0.9;
+
+        if (u3 > 0.972) {
+          brassDots.push(x, y, sz * 0.9);
+        } else if (!isRim && u3 > 0.952) {
+          lightDots.push(x, y, sz * 0.85);
+        } else {
+          darkDots.push(x, y, sz);
+        }
+      }
+
+      octx.fillStyle = '#07090e';
+      for (let i = 0; i < darkDots.length; i += 3) {
+        octx.fillRect(darkDots[i], darkDots[i + 1], darkDots[i + 2], darkDots[i + 2]);
+      }
+      octx.fillStyle = 'rgba(233, 180, 76, 0.72)';
+      for (let i = 0; i < brassDots.length; i += 3) {
+        octx.fillRect(brassDots[i], brassDots[i + 1], brassDots[i + 2], brassDots[i + 2]);
+      }
+      octx.fillStyle = 'rgba(244, 245, 247, 0.44)';
+      for (let i = 0; i < lightDots.length; i += 3) {
+        octx.fillRect(lightDots[i], lightDots[i + 1], lightDots[i + 2], lightDots[i + 2]);
+      }
+      return off;
+    };
+
+    const spriteA = bakeStippleSprite(isCompact ? 3400 : 8600, 100);
+    const spriteB = bakeStippleSprite(isCompact ? 3000 : 7600, 20000);
+
+    // Live trailing physics particles (halo rim + dynamic inner flecks that lag organically behind cursor)
+    const COUNT = isCompact ? 320 : 900;
     const px = new Float32Array(COUNT);
     const py = new Float32Array(COUNT);
     const pAngle = new Float32Array(COUNT);
@@ -168,34 +234,28 @@ const isEs = locale === 'es';
     const pSize = new Float32Array(COUNT);
     const pPhase = new Float32Array(COUNT);
     const pOrbit = new Float32Array(COUNT);
-    const pKind = new Uint8Array(COUNT); // 0 = fine dark ink grain, 1 = subtle brass glint, 2 = light micro-speck
-
-    const hash = (n: number) => {
-      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
-      return s - Math.floor(s);
-    };
+    const pKind = new Uint8Array(COUNT);
 
     for (let i = 0; i < COUNT; i++) {
-      const u1 = hash(i * 1.13 + 0.7);
-      const u2 = hash(i * 2.37 + 4.1);
-      const u3 = hash(i * 3.71 + 9.3);
-      const u4 = hash(i * 5.19 + 2.9);
+      const u1 = hash(i * 1.17 + 3.7);
+      const u2 = hash(i * 2.41 + 8.3);
+      const u3 = hash(i * 3.83 + 13.1);
+      const u4 = hash(i * 5.23 + 4.9);
 
       pAngle[i] = u1 * Math.PI * 2;
       const dir = i % 2 === 0 ? 1 : -1;
-      if (i < COUNT * 0.84) {
-        // Fine airy interior grains (pow 0.58 concentrates gently toward center while keeping real breathing room between dots)
-        pRad[i] = Math.pow(u2, 0.56) * 0.98;
-        pSpeed[i] = 0.2 + u4 * 0.16;
-        pSize[i] = 3.35 + u3 * 0.85;
-        pOrbit[i] = dir * (0.008 + u4 * 0.016);
-        pKind[i] = u3 > 0.975 ? 1 : u3 > 0.955 ? 2 : 0;
+      if (i < COUNT * 0.25) {
+        pRad[i] = Math.pow(u2, 0.6) * 0.94;
+        pSpeed[i] = 0.16 + u4 * 0.14;
+        pSize[i] = 2.4 + u3 * 1.1;
+        pOrbit[i] = dir * (0.012 + u4 * 0.02);
+        pKind[i] = u3 > 0.8 ? 1 : u3 > 0.65 ? 2 : 0;
       } else {
-        pRad[i] = 0.95 + Math.pow(u2, 1.8) * 0.16;
-        pSpeed[i] = 0.1 + u4 * 0.1;
-        pSize[i] = 0.95 + u3 * 0.75;
-        pOrbit[i] = dir * (0.015 + u4 * 0.025);
-        pKind[i] = u3 > 0.95 ? 1 : 0;
+        pRad[i] = 0.94 + Math.pow(u2, 1.75) * 0.19;
+        pSpeed[i] = 0.1 + u4 * 0.11;
+        pSize[i] = 1.05 + u3 * 0.95;
+        pOrbit[i] = dir * (0.016 + u4 * 0.026);
+        pKind[i] = u3 > 0.92 ? 1 : 0;
       }
       pPhase[i] = u4 * Math.PI * 2;
     }
@@ -206,22 +266,36 @@ const isEs = locale === 'es';
     let padTop = 144;
     let stageW = 1;
     let stageH = 1;
+    let stageLeft = 0;
+    let stageTop = 0;
+    let baseOffLeft = 0;
+    let baseOffTop = 0;
 
-    const resize = () => {
+    const refreshStageRect = () => {
       const sr = stage.getBoundingClientRect();
-      const cr = canvas.getBoundingClientRect();
+      stageLeft = sr.left;
+      stageTop = sr.top;
       stageW = Math.max(1, sr.width);
       stageH = Math.max(1, sr.height);
+    };
+
+    const resize = () => {
+      refreshStageRect();
+      const cr = canvas.getBoundingClientRect();
       canvasW = Math.max(1, cr.width);
       canvasH = Math.max(1, cr.height);
-      padLeft = sr.left - cr.left;
-      padTop = sr.top - cr.top;
+      padLeft = stageLeft - cr.left;
+      padTop = stageTop - cr.top;
+      baseOffLeft = baseText.offsetLeft;
+      baseOffTop = baseText.offsetTop;
       canvas.width = Math.round(canvasW * dpr);
       canvas.height = Math.round(canvasH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(stage);
+    window.addEventListener('scroll', refreshStageRect, { passive: true });
 
     let active = false;
     let sweeping = false;
@@ -231,18 +305,35 @@ const isEs = locale === 'es';
     let targetY = stageH * 0.5;
     let cx = targetX;
     let cy = targetY;
+    let lagX = targetX;
+    let lagY = targetY;
+    let rotA = 0;
+    let rotB = 0;
     let cloudAlpha = 0;
     let curR = 0;
     let rafId = 0;
     let lastNow = performance.now();
-    const MAX_R = 176;
+
+    // Dirty-rect tracking so clearRect only clears the small ~460x460 region around the swarm
+    let hasDirty = false;
+    let dirtyX = 0;
+    let dirtyY = 0;
+    let dirtyW = 0;
+    let dirtyH = 0;
+
+    // Mask dirty-check so CSS radial-gradient strings only update when position/alpha moved
+    let lastMaskX = -9999;
+    let lastMaskY = -9999;
+    let lastMaskAlpha = -1;
 
     const seedAt = (sx: number, sy: number) => {
       const ox = sx + padLeft;
       const oy = sy + padTop;
+      lagX = sx;
+      lagY = sy;
       for (let i = 0; i < COUNT; i++) {
         const a = pAngle[i];
-        const r = pRad[i] * MAX_R * 1.18;
+        const r = pRad[i] * MAX_R * 1.15;
         px[i] = ox + Math.cos(a) * r;
         py[i] = oy + Math.sin(a) * r;
       }
@@ -273,41 +364,80 @@ const isEs = locale === 'es';
       const targetAlpha = wantVisible ? 1 : 0;
       const targetR = wantVisible ? MAX_R : MAX_R * 1.07;
 
-      // Silky hover glide + crisp, compact fade-out on leave (minimal expansion)
-      const followEase = 1 - Math.exp(-dt * 8.5);
-      const alphaEase = 1 - Math.exp(-dt * (wantVisible ? 9.5 : 12.5));
-      const radEase = 1 - Math.exp(-dt * (wantVisible ? 10.5 : 9.0));
+      const followEase = 1 - Math.exp(-dt * 9.0);
+      const lagEase = 1 - Math.exp(-dt * 5.6);
+      const alphaEase = 1 - Math.exp(-dt * (wantVisible ? 10.0 : 13.0));
+      const radEase = 1 - Math.exp(-dt * (wantVisible ? 11.0 : 9.5));
 
       cx += (targetX - cx) * followEase;
       cy += (targetY - cy) * followEase;
+      lagX += (cx - lagX) * lagEase;
+      lagY += (cy - lagY) * lagEase;
       cloudAlpha += (targetAlpha - cloudAlpha) * alphaEase;
       curR += (targetR - curR) * radEase;
+      rotA += dt * 0.015;
+      rotB -= dt * 0.012;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, canvasW, canvasH);
+      if (hasDirty) {
+        ctx.clearRect(dirtyX, dirtyY, dirtyW, dirtyH);
+        hasDirty = false;
+      }
 
       if (cloudAlpha > 0.008) {
         const originX = cx + padLeft;
         const originY = cy + padTop;
+        const lagOriginX = lagX + padLeft;
+        const lagOriginY = lagY + padTop;
         const disperseScale = wantVisible ? 1 : 1 + (1 - cloudAlpha) * 0.09;
+        const spriteScale = (curR / MAX_R) * disperseScale;
         const stepScale = dt * 60;
 
-        // Update particle positions with ultra-slow, serene orbital drift
+        // Track dirty bounding box for next frame's minimal clearRect
+        const padBound = Math.ceil(SPRITE_HALF * spriteScale) + 28;
+        let minX = Math.min(originX, lagOriginX) - padBound;
+        let minY = Math.min(originY, lagOriginY) - padBound;
+        let maxX = Math.max(originX, lagOriginX) + padBound;
+        let maxY = Math.max(originY, lagOriginY) + padBound;
+
+        // 1. Draw counter-rotating pure-stipple particle sprites (11,600+ real dots in 2 GPU blits!)
+        ctx.save();
+        ctx.globalAlpha = cloudAlpha;
+        ctx.translate(originX, originY);
+        ctx.rotate(rotA);
+        ctx.scale(spriteScale, spriteScale);
+        ctx.drawImage(spriteA, -SPRITE_HALF, -SPRITE_HALF, SPRITE_SIZE, SPRITE_SIZE);
+        ctx.restore();
+
+        ctx.save();
+        ctx.globalAlpha = cloudAlpha * 0.92;
+        ctx.translate(lagOriginX, lagOriginY);
+        ctx.rotate(rotB);
+        ctx.scale(spriteScale, spriteScale);
+        ctx.drawImage(spriteB, -SPRITE_HALF, -SPRITE_HALF, SPRITE_SIZE, SPRITE_SIZE);
+        ctx.restore();
+
+        // 2. Update & draw 900 live trailing physics rim/fleck particles
+        const rimBase = curR * disperseScale;
+        const spScale = (wantVisible ? 1 : 0.55) * stepScale;
         for (let i = 0; i < COUNT; i++) {
           const ph = pPhase[i];
-          const isRim = i >= COUNT * 0.86;
           pAngle[i] += pOrbit[i] * dt;
-          const a = pAngle[i] + Math.sin(time * 0.28 + ph) * (isRim ? 0.012 : 0.006);
-          const wobble = Math.cos(time * 0.35 + ph * 1.3) * (isRim ? 1.0 : 0.55);
-          const dist = pRad[i] * curR * disperseScale + wobble;
+          const a = pAngle[i] + Math.sin(time * 0.3 + ph) * 0.012;
+          const dist = pRad[i] * rimBase + Math.cos(time * 0.36 + ph * 1.3) * 0.9;
           const goalX = originX + Math.cos(a) * dist;
           const goalY = originY + Math.sin(a) * dist;
-          const sp = Math.min(0.65, (wantVisible ? pSpeed[i] : pSpeed[i] * 0.55) * stepScale);
-          px[i] += (goalX - px[i]) * sp;
-          py[i] += (goalY - py[i]) * sp;
+          const sp = Math.min(0.65, pSpeed[i] * spScale);
+          const nx = px[i] + (goalX - px[i]) * sp;
+          const ny = py[i] + (goalY - py[i]) * sp;
+          px[i] = nx;
+          py[i] = ny;
+          if (nx < minX) minX = nx - 6;
+          if (ny < minY) minY = ny - 6;
+          if (nx > maxX) maxX = nx + 6;
+          if (ny > maxY) maxY = ny + 6;
         }
 
-        // Pure particles only — zero background circle fill underneath
         ctx.globalAlpha = cloudAlpha;
         ctx.fillStyle = '#07090e';
         for (let i = 0; i < COUNT; i++) {
@@ -317,7 +447,7 @@ const isEs = locale === 'es';
         }
 
         ctx.fillStyle = '#e9b44c';
-        ctx.globalAlpha = cloudAlpha * 0.68;
+        ctx.globalAlpha = cloudAlpha * 0.72;
         for (let i = 0; i < COUNT; i++) {
           if (pKind[i] !== 1) continue;
           const sz = pSize[i] * 0.9;
@@ -325,7 +455,7 @@ const isEs = locale === 'es';
         }
 
         ctx.fillStyle = '#f4f5f7';
-        ctx.globalAlpha = cloudAlpha * 0.42;
+        ctx.globalAlpha = cloudAlpha * 0.45;
         for (let i = 0; i < COUNT; i++) {
           if (pKind[i] !== 2) continue;
           const sz = pSize[i] * 0.85;
@@ -333,28 +463,48 @@ const isEs = locale === 'es';
         }
         ctx.globalAlpha = 1;
 
-        // Synchronized radial masks so ONLY crisp white text shows inside the dense particle cloud (zero double-text!)
-        const maskR = (MAX_R * 0.95).toFixed(1);
-        const mx = cx.toFixed(1);
-        const my = cy.toFixed(1);
-        const baseMy = (cy - baseText.offsetTop).toFixed(1);
-        const baseMx = (cx - baseText.offsetLeft).toFixed(1);
-        const revealMask = `radial-gradient(circle ${maskR}px at ${mx}px ${my}px, rgba(0,0,0,1) 76%, rgba(0,0,0,0.45) 90%, rgba(0,0,0,0) 100%)`;
-        const basePunchAlpha = Math.max(0, 1 - cloudAlpha).toFixed(3);
-        const baseMask = `radial-gradient(circle ${maskR}px at ${baseMx}px ${baseMy}px, rgba(0,0,0,${basePunchAlpha}) 74%, rgba(0,0,0,1) 96%)`;
+        dirtyX = Math.max(0, Math.floor(minX));
+        dirtyY = Math.max(0, Math.floor(minY));
+        dirtyW = Math.min(canvasW - dirtyX, Math.ceil(maxX - dirtyX) + 2);
+        dirtyH = Math.min(canvasH - dirtyY, Math.ceil(maxY - dirtyY) + 2);
+        hasDirty = dirtyW > 0 && dirtyH > 0;
 
-        reveal.style.opacity = cloudAlpha.toFixed(3);
-        reveal.style.setProperty('-webkit-mask-image', revealMask);
-        reveal.style.maskImage = revealMask;
-        baseText.style.setProperty('-webkit-mask-image', baseMask);
-        baseText.style.maskImage = baseMask;
+        // Synchronized radial masks — only re-serialize CSS strings when position or alpha actually moved
+        if (
+          Math.abs(cx - lastMaskX) > 0.35 ||
+          Math.abs(cy - lastMaskY) > 0.35 ||
+          Math.abs(cloudAlpha - lastMaskAlpha) > 0.004
+        ) {
+          lastMaskX = cx;
+          lastMaskY = cy;
+          lastMaskAlpha = cloudAlpha;
+          const maskR = (MAX_R * 0.95).toFixed(1);
+          const mx = cx.toFixed(1);
+          const my = cy.toFixed(1);
+          const baseMy = (cy - baseOffTop).toFixed(1);
+          const baseMx = (cx - baseOffLeft).toFixed(1);
+          const revealMask = `radial-gradient(circle ${maskR}px at ${mx}px ${my}px, rgba(0,0,0,1) 76%, rgba(0,0,0,0.45) 90%, rgba(0,0,0,0) 100%)`;
+          const basePunchAlpha = Math.max(0, 1 - cloudAlpha).toFixed(3);
+          const baseMask = `radial-gradient(circle ${maskR}px at ${baseMx}px ${baseMy}px, rgba(0,0,0,${basePunchAlpha}) 74%, rgba(0,0,0,1) 96%)`;
+
+          reveal.style.opacity = cloudAlpha.toFixed(3);
+          reveal.style.setProperty('-webkit-mask-image', revealMask);
+          reveal.style.maskImage = revealMask;
+          baseText.style.setProperty('-webkit-mask-image', baseMask);
+          baseText.style.maskImage = baseMask;
+        }
       } else {
         cloudAlpha = 0;
-        reveal.style.opacity = '0';
-        reveal.style.setProperty('-webkit-mask-image', 'none');
-        reveal.style.maskImage = 'none';
-        baseText.style.setProperty('-webkit-mask-image', 'none');
-        baseText.style.maskImage = 'none';
+        if (lastMaskAlpha !== 0) {
+          lastMaskAlpha = 0;
+          lastMaskX = -9999;
+          lastMaskY = -9999;
+          reveal.style.opacity = '0';
+          reveal.style.setProperty('-webkit-mask-image', 'none');
+          reveal.style.maskImage = 'none';
+          baseText.style.setProperty('-webkit-mask-image', 'none');
+          baseText.style.maskImage = 'none';
+        }
       }
 
       if (wantVisible || cloudAlpha > 0.008) {
@@ -364,9 +514,9 @@ const isEs = locale === 'es';
 
     const onEnter = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || reducedMotion) return;
-      const r = stage.getBoundingClientRect();
-      targetX = e.clientX - r.left;
-      targetY = e.clientY - r.top;
+      refreshStageRect();
+      targetX = e.clientX - stageLeft;
+      targetY = e.clientY - stageTop;
       if (!initializedParticles || cloudAlpha < 0.05) {
         cx = targetX;
         cy = targetY;
@@ -379,10 +529,12 @@ const isEs = locale === 'es';
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || reducedMotion) return;
-      const r = stage.getBoundingClientRect();
-      targetX = e.clientX - r.left;
-      targetY = e.clientY - r.top;
+      targetX = e.clientX - stageLeft;
+      targetY = e.clientY - stageTop;
       if (!active) {
+        refreshStageRect();
+        targetX = e.clientX - stageLeft;
+        targetY = e.clientY - stageTop;
         if (!initializedParticles || cloudAlpha < 0.05) {
           cx = targetX;
           cy = targetY;
@@ -406,6 +558,7 @@ const isEs = locale === 'es';
         reveal.style.backgroundColor = isOpen ? '' : '#0b0f16';
         return;
       }
+      refreshStageRect();
       sweeping = true;
       active = false;
       sweepStart = performance.now();
@@ -423,6 +576,7 @@ const isEs = locale === 'es';
     cleanupPortal = () => {
       if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
+      window.removeEventListener('scroll', refreshStageRect);
       stage.removeEventListener('pointerenter', onEnter);
       stage.removeEventListener('pointermove', onMove);
       stage.removeEventListener('pointerleave', onLeave);
@@ -430,8 +584,33 @@ const isEs = locale === 'es';
     };
   };
 
-  if (document.readyState !== 'loading') initCapParticlePortal();
-  document.addEventListener('astro:page-load', initCapParticlePortal);
+  const scheduleCapPortal = () => {
+    const stage = document.getElementById('cap-particle-stage');
+    if (!stage) return;
+    let mounted = false;
+    const mountOnce = () => {
+      if (mounted) return;
+      mounted = true;
+      io.disconnect();
+      stage.removeEventListener('pointerenter', mountOnce);
+      initCapParticlePortal();
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) mountOnce();
+      },
+      { rootMargin: '360px 0px' }
+    );
+    io.observe(stage);
+    stage.addEventListener('pointerenter', mountOnce, { passive: true, once: true });
+    cleanupPortal = () => {
+      io.disconnect();
+      stage.removeEventListener('pointerenter', mountOnce);
+    };
+  };
+
+  if (document.readyState !== 'loading') scheduleCapPortal();
+  document.addEventListener('astro:page-load', scheduleCapPortal);
   document.addEventListener('astro:before-swap', () => {
     cleanupPortal?.();
     cleanupPortal = null;
