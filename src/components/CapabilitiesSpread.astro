@@ -16,37 +16,119 @@ const isEs = locale === 'es';
   data-stage-shape="web-craft"
   data-surface="light"
   data-curtain
-  data-code-tag="CAPABILITIES · ALABASTER HAIRLINE MATRIX"
+  data-code-tag="CAPABILITIES · ORGANIC PARTICLE SWARM + HAIRLINE MATRIX"
   class="surface-sand scene-curtain z-[4]"
 >
   <div class="max-w-[1440px] mx-auto px-5 sm:px-10 py-28 lg:py-36">
+    <!-- Top Quiet Structural Bar -->
     <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[var(--border-sand)] text-xs text-[var(--ink-sand-secondary)]">
       <span class="font-medium text-[var(--ink-sand-primary)]">
         (03) {isEs ? 'Qué construyo' : 'What I build'}
       </span>
-      <span>{isEs ? 'Del hardware al navegador' : 'From metal to browser'}</span>
+      <span class="hidden sm:inline">
+        {isEs ? 'Pasa el cursor sobre el texto para dispersar las partículas' : 'Hover across the statement to disturb the particle field'}
+      </span>
+      <button
+        id="cap-portal-sweep-btn"
+        type="button"
+        class="sm:hidden rounded-full border border-[var(--border-sand-strong)] px-3 py-1 text-xs text-[var(--ink-sand-primary)] cursor-pointer"
+      >
+        {isEs ? 'Ver bajo el capó' : 'Peek under the hood'}
+      </button>
     </div>
 
-    <h2
-      id="capabilities-heading"
-      data-words
-      class="mt-12 type-editorial-light text-3xl sm:text-5xl lg:text-[3.8rem] leading-[1.06] text-[var(--ink-sand-primary)] max-w-[22ch]"
+    <!-- ===================================================================
+         PURE ORGANIC PARTICLE SWARM STAGE (No solid circle · Zero edge clipping)
+         Thousands of independent micro-particles swarm around the cursor
+         with trailing inertia and dissolve smoothly on leave, revealing
+         line-aligned engineering depth underneath.
+         =================================================================== -->
+    <div
+      id="cap-particle-stage"
+      class="relative mt-10 py-6 sm:py-8 select-none cursor-crosshair overflow-visible"
     >
-      {t.about.capabilitiesHeading}
-    </h2>
+      <!-- Base Layer: Editorial Mixed-Weight Statement on Alabaster -->
+      <h2
+        id="capabilities-heading"
+        class="relative z-[1] font-display text-[clamp(1.9rem,3.9vw,3.45rem)] font-light tracking-[-0.028em] leading-[1.14] text-[var(--ink-sand-primary)] max-w-[30ch]"
+      >
+        {
+          isEs ? (
+            <>
+              Gran parte de lo que construyo corre bajo el capó —{' '}
+              <strong class="font-bold">buffers de audio lock-free, pipelines locales en ONNX y Vulkan,</strong>{' '}
+              y <strong class="font-bold">sistemas full-stack</strong>. También diseño la interfaz, para que cada píxel se sienta natural.
+            </>
+          ) : (
+            <>
+              Most of what I build runs quietly under the hood —{' '}
+              <strong class="font-bold">lock-free audio buffers, local ONNX and Vulkan pipelines,</strong>{' '}
+              and <strong class="font-bold">full-stack backends</strong>. I craft the interface too, so every pixel feels the way it should.
+            </>
+          )
+        }
+      </h2>
 
-    <!-- Open Hairline 3x2 Matrix (Zero nested cards · Crisp Obsidian Invert on Hover) -->
-    <div data-reveal class="mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-2">
+      <!-- Oversized Bleed Canvas (144px vertical / 112px horizontal bleed so the 178px swarm NEVER clips) -->
+      <canvas
+        id="cap-particle-canvas"
+        aria-hidden="true"
+        class="pointer-events-none absolute -top-36 -bottom-36 -left-28 -right-28 z-[2] w-[calc(100%+14rem)] h-[calc(100%+18rem)] block"
+      ></canvas>
+
+      <!-- Line-Matched Hidden Layer with Crisp White Ink (exact same typography metrics & top offset as <h2>) -->
+      <div
+        id="cap-particle-reveal"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 z-[3] py-6 sm:py-8 opacity-0"
+      >
+        <p
+          class="font-display text-[clamp(1.9rem,3.9vw,3.45rem)] font-light tracking-[-0.028em] leading-[1.14] text-[#ffffff] max-w-[30ch]"
+          style="text-shadow: 0 1px 12px rgba(7, 9, 14, 0.95), 0 0 2px rgba(7, 9, 14, 0.9);"
+        >
+          {
+            isEs ? (
+              <>
+                Lo que realmente corre en tu máquina —{' '}
+                Rust cpal/rtrb sin bloqueos, 6 stems ONNX DirectML sin PyTorch,{' '}
+                y whisper.cpp a ~8× Vulkan. Modelos SHA-256 locales, cero APIs remotas.
+              </>
+            ) : (
+              <>
+                What actually executes on your machine —{' '}
+                Rust cpal/rtrb ring buffers, PyTorch-free 6-stem ONNX DirectML,{' '}
+                and whisper.cpp at ~8× Vulkan. SHA-256 locked models, zero cloud API keys.
+              </>
+            )
+          }
+        </p>
+      </div>
+    </div>
+
+    <!-- Modern Architectural 3x2 Capabilities Grid (Cursor-Spotlight + Brass Beam + Tactile Lift) -->
+    <div data-reveal class="mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
       {
         t.about.capabilities.map((cap) => (
-          <div class="cap-cell p-6 sm:p-8 cursor-default">
-            <span class="cap-num font-mono-hud text-xs font-medium text-[var(--accent-amber-on-sand)]">
-              {cap.num}
-            </span>
-            <h3 class="mt-4 type-monumental text-2xl sm:text-[1.9rem] text-[var(--ink-sand-primary)]">
+          <div data-spotlight class="cap-cell group relative rounded-2xl p-7 sm:p-8 cursor-default overflow-hidden">
+            <div class="relative z-10 flex items-center justify-between gap-3">
+              <span class="cap-num font-mono-hud text-xs font-semibold tracking-[0.06em] text-[var(--accent-amber-on-sand)]">
+                {cap.num}
+              </span>
+              <span
+                aria-hidden="true"
+                class="cap-badge w-8 h-8 rounded-full border border-[var(--border-sand-strong)] inline-flex items-center justify-center text-[var(--ink-sand-secondary)]"
+              >
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M4.5 11.5L11.5 4.5M6 4.5h5.5V10" />
+                </svg>
+              </span>
+            </div>
+
+            <h3 class="cap-title relative z-10 mt-6 type-monumental text-2xl sm:text-[1.85rem] text-[var(--ink-sand-primary)]">
               {cap.title}
             </h3>
-            <p class="cap-desc mt-3.5 text-sm leading-relaxed text-[var(--ink-sand-secondary)]">
+
+            <p class="cap-desc relative z-10 mt-3.5 text-sm leading-relaxed text-[var(--ink-sand-secondary)]">
               {cap.desc}
             </p>
           </div>
@@ -55,3 +137,303 @@ const isEs = locale === 'es';
     </div>
   </div>
 </section>
+
+<script>
+  let cleanupPortal: (() => void) | null = null;
+
+  const initCapParticlePortal = () => {
+    cleanupPortal?.();
+    cleanupPortal = null;
+
+    const stage = document.getElementById('cap-particle-stage');
+    const baseText = document.getElementById('capabilities-heading');
+    const canvas = document.getElementById('cap-particle-canvas') as HTMLCanvasElement | null;
+    const reveal = document.getElementById('cap-particle-reveal');
+    const mobileBtn = document.getElementById('cap-portal-sweep-btn');
+    if (!stage || !baseText || !canvas || !reveal) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Fine stippled particle swarm (crisp 1.3-2.2px fine grains — zero solid background, airy yet high-contrast)
+    const COUNT = window.innerWidth < 768 ? 5000 : 21200;
+    const px = new Float32Array(COUNT);
+    const py = new Float32Array(COUNT);
+    const pAngle = new Float32Array(COUNT);
+    const pRad = new Float32Array(COUNT);
+    const pSpeed = new Float32Array(COUNT);
+    const pSize = new Float32Array(COUNT);
+    const pPhase = new Float32Array(COUNT);
+    const pOrbit = new Float32Array(COUNT);
+    const pKind = new Uint8Array(COUNT); // 0 = fine dark ink grain, 1 = subtle brass glint, 2 = light micro-speck
+
+    const hash = (n: number) => {
+      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    };
+
+    for (let i = 0; i < COUNT; i++) {
+      const u1 = hash(i * 1.13 + 0.7);
+      const u2 = hash(i * 2.37 + 4.1);
+      const u3 = hash(i * 3.71 + 9.3);
+      const u4 = hash(i * 5.19 + 2.9);
+
+      pAngle[i] = u1 * Math.PI * 2;
+      const dir = i % 2 === 0 ? 1 : -1;
+      if (i < COUNT * 0.84) {
+        // Fine airy interior grains (pow 0.58 concentrates gently toward center while keeping real breathing room between dots)
+        pRad[i] = Math.pow(u2, 0.56) * 0.98;
+        pSpeed[i] = 0.2 + u4 * 0.16;
+        pSize[i] = 3.35 + u3 * 0.85;
+        pOrbit[i] = dir * (0.008 + u4 * 0.016);
+        pKind[i] = u3 > 0.975 ? 1 : u3 > 0.955 ? 2 : 0;
+      } else {
+        pRad[i] = 0.95 + Math.pow(u2, 1.8) * 0.16;
+        pSpeed[i] = 0.1 + u4 * 0.1;
+        pSize[i] = 0.95 + u3 * 0.75;
+        pOrbit[i] = dir * (0.015 + u4 * 0.025);
+        pKind[i] = u3 > 0.95 ? 1 : 0;
+      }
+      pPhase[i] = u4 * Math.PI * 2;
+    }
+
+    let canvasW = 1;
+    let canvasH = 1;
+    let padLeft = 112;
+    let padTop = 144;
+    let stageW = 1;
+    let stageH = 1;
+
+    const resize = () => {
+      const sr = stage.getBoundingClientRect();
+      const cr = canvas.getBoundingClientRect();
+      stageW = Math.max(1, sr.width);
+      stageH = Math.max(1, sr.height);
+      canvasW = Math.max(1, cr.width);
+      canvasH = Math.max(1, cr.height);
+      padLeft = sr.left - cr.left;
+      padTop = sr.top - cr.top;
+      canvas.width = Math.round(canvasW * dpr);
+      canvas.height = Math.round(canvasH * dpr);
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(stage);
+
+    let active = false;
+    let sweeping = false;
+    let sweepStart = 0;
+    let initializedParticles = false;
+    let targetX = stageW * 0.5;
+    let targetY = stageH * 0.5;
+    let cx = targetX;
+    let cy = targetY;
+    let cloudAlpha = 0;
+    let curR = 0;
+    let rafId = 0;
+    let lastNow = performance.now();
+    const MAX_R = 176;
+
+    const seedAt = (sx: number, sy: number) => {
+      const ox = sx + padLeft;
+      const oy = sy + padTop;
+      for (let i = 0; i < COUNT; i++) {
+        const a = pAngle[i];
+        const r = pRad[i] * MAX_R * 1.18;
+        px[i] = ox + Math.cos(a) * r;
+        py[i] = oy + Math.sin(a) * r;
+      }
+      initializedParticles = true;
+    };
+
+    const scheduleFrame = () => {
+      if (!rafId) {
+        lastNow = performance.now();
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
+    const render = (now: number) => {
+      rafId = 0;
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000));
+      lastNow = now;
+      const time = now * 0.001;
+
+      if (sweeping) {
+        const p = Math.min(1, (now - sweepStart) / 2100);
+        targetX = stageW * (0.16 + p * 0.68);
+        targetY = stageH * (0.48 + Math.sin(p * Math.PI * 2) * 0.14);
+        if (p >= 1) sweeping = false;
+      }
+
+      const wantVisible = active || sweeping;
+      const targetAlpha = wantVisible ? 1 : 0;
+      const targetR = wantVisible ? MAX_R : MAX_R * 1.07;
+
+      // Silky hover glide + crisp, compact fade-out on leave (minimal expansion)
+      const followEase = 1 - Math.exp(-dt * 8.5);
+      const alphaEase = 1 - Math.exp(-dt * (wantVisible ? 9.5 : 12.5));
+      const radEase = 1 - Math.exp(-dt * (wantVisible ? 10.5 : 9.0));
+
+      cx += (targetX - cx) * followEase;
+      cy += (targetY - cy) * followEase;
+      cloudAlpha += (targetAlpha - cloudAlpha) * alphaEase;
+      curR += (targetR - curR) * radEase;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, canvasW, canvasH);
+
+      if (cloudAlpha > 0.008) {
+        const originX = cx + padLeft;
+        const originY = cy + padTop;
+        const disperseScale = wantVisible ? 1 : 1 + (1 - cloudAlpha) * 0.09;
+        const stepScale = dt * 60;
+
+        // Update particle positions with ultra-slow, serene orbital drift
+        for (let i = 0; i < COUNT; i++) {
+          const ph = pPhase[i];
+          const isRim = i >= COUNT * 0.86;
+          pAngle[i] += pOrbit[i] * dt;
+          const a = pAngle[i] + Math.sin(time * 0.28 + ph) * (isRim ? 0.012 : 0.006);
+          const wobble = Math.cos(time * 0.35 + ph * 1.3) * (isRim ? 1.0 : 0.55);
+          const dist = pRad[i] * curR * disperseScale + wobble;
+          const goalX = originX + Math.cos(a) * dist;
+          const goalY = originY + Math.sin(a) * dist;
+          const sp = Math.min(0.65, (wantVisible ? pSpeed[i] : pSpeed[i] * 0.55) * stepScale);
+          px[i] += (goalX - px[i]) * sp;
+          py[i] += (goalY - py[i]) * sp;
+        }
+
+        // Pure particles only — zero background circle fill underneath
+        ctx.globalAlpha = cloudAlpha;
+        ctx.fillStyle = '#07090e';
+        for (let i = 0; i < COUNT; i++) {
+          if (pKind[i] !== 0) continue;
+          const sz = pSize[i];
+          ctx.fillRect(px[i], py[i], sz, sz);
+        }
+
+        ctx.fillStyle = '#e9b44c';
+        ctx.globalAlpha = cloudAlpha * 0.68;
+        for (let i = 0; i < COUNT; i++) {
+          if (pKind[i] !== 1) continue;
+          const sz = pSize[i] * 0.9;
+          ctx.fillRect(px[i], py[i], sz, sz);
+        }
+
+        ctx.fillStyle = '#f4f5f7';
+        ctx.globalAlpha = cloudAlpha * 0.42;
+        for (let i = 0; i < COUNT; i++) {
+          if (pKind[i] !== 2) continue;
+          const sz = pSize[i] * 0.85;
+          ctx.fillRect(px[i], py[i], sz, sz);
+        }
+        ctx.globalAlpha = 1;
+
+        // Synchronized radial masks so ONLY crisp white text shows inside the dense particle cloud (zero double-text!)
+        const maskR = (MAX_R * 0.95).toFixed(1);
+        const mx = cx.toFixed(1);
+        const my = cy.toFixed(1);
+        const baseMy = (cy - baseText.offsetTop).toFixed(1);
+        const baseMx = (cx - baseText.offsetLeft).toFixed(1);
+        const revealMask = `radial-gradient(circle ${maskR}px at ${mx}px ${my}px, rgba(0,0,0,1) 76%, rgba(0,0,0,0.45) 90%, rgba(0,0,0,0) 100%)`;
+        const basePunchAlpha = Math.max(0, 1 - cloudAlpha).toFixed(3);
+        const baseMask = `radial-gradient(circle ${maskR}px at ${baseMx}px ${baseMy}px, rgba(0,0,0,${basePunchAlpha}) 74%, rgba(0,0,0,1) 96%)`;
+
+        reveal.style.opacity = cloudAlpha.toFixed(3);
+        reveal.style.setProperty('-webkit-mask-image', revealMask);
+        reveal.style.maskImage = revealMask;
+        baseText.style.setProperty('-webkit-mask-image', baseMask);
+        baseText.style.maskImage = baseMask;
+      } else {
+        cloudAlpha = 0;
+        reveal.style.opacity = '0';
+        reveal.style.setProperty('-webkit-mask-image', 'none');
+        reveal.style.maskImage = 'none';
+        baseText.style.setProperty('-webkit-mask-image', 'none');
+        baseText.style.maskImage = 'none';
+      }
+
+      if (wantVisible || cloudAlpha > 0.008) {
+        rafId = requestAnimationFrame(render);
+      }
+    };
+
+    const onEnter = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || reducedMotion) return;
+      const r = stage.getBoundingClientRect();
+      targetX = e.clientX - r.left;
+      targetY = e.clientY - r.top;
+      if (!initializedParticles || cloudAlpha < 0.05) {
+        cx = targetX;
+        cy = targetY;
+        seedAt(targetX, targetY);
+      }
+      active = true;
+      sweeping = false;
+      scheduleFrame();
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || reducedMotion) return;
+      const r = stage.getBoundingClientRect();
+      targetX = e.clientX - r.left;
+      targetY = e.clientY - r.top;
+      if (!active) {
+        if (!initializedParticles || cloudAlpha < 0.05) {
+          cx = targetX;
+          cy = targetY;
+          seedAt(targetX, targetY);
+        }
+        active = true;
+      }
+      scheduleFrame();
+    };
+
+    const onLeave = () => {
+      active = false;
+      scheduleFrame();
+    };
+
+    const onMobileSweep = () => {
+      if (reducedMotion) {
+        const isOpen = reveal.dataset.open === 'true';
+        reveal.dataset.open = String(!isOpen);
+        reveal.style.opacity = isOpen ? '0' : '1';
+        reveal.style.backgroundColor = isOpen ? '' : '#0b0f16';
+        return;
+      }
+      sweeping = true;
+      active = false;
+      sweepStart = performance.now();
+      cx = stageW * 0.14;
+      cy = stageH * 0.48;
+      seedAt(cx, cy);
+      scheduleFrame();
+    };
+
+    stage.addEventListener('pointerenter', onEnter);
+    stage.addEventListener('pointermove', onMove, { passive: true });
+    stage.addEventListener('pointerleave', onLeave);
+    mobileBtn?.addEventListener('click', onMobileSweep);
+
+    cleanupPortal = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      ro.disconnect();
+      stage.removeEventListener('pointerenter', onEnter);
+      stage.removeEventListener('pointermove', onMove);
+      stage.removeEventListener('pointerleave', onLeave);
+      mobileBtn?.removeEventListener('click', onMobileSweep);
+    };
+  };
+
+  if (document.readyState !== 'loading') initCapParticlePortal();
+  document.addEventListener('astro:page-load', initCapParticlePortal);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupPortal?.();
+    cleanupPortal = null;
+  });
+</script>

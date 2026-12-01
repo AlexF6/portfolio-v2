@@ -777,81 +777,146 @@ body[data-theme="light"] #cinema-cursor {
   box-shadow: 0 0 14px rgba(233, 180, 76, 0.55);
 }
 
-/* Editorial Capability Cell on Alabaster */
+/* Modern Editorial Capability Cards on Alabaster (Cursor Spotlight + Brass Beam + Tactile Lift) */
 .cap-cell {
-  border-top: 1px solid var(--border-sand);
+  background-color: rgba(255, 255, 255, 0.44);
+  border: 1px solid var(--border-sand);
   transition:
-    background-color 240ms var(--ease-cinema),
-    color 240ms var(--ease-cinema),
-    border-color 240ms var(--ease-cinema);
+    background-color 320ms var(--ease-cinema),
+    border-color 320ms var(--ease-cinema),
+    transform 360ms var(--ease-cinema),
+    box-shadow 360ms var(--ease-cinema);
+}
+
+.cap-cell::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent-amber), rgba(233, 180, 76, 0.25));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 420ms var(--ease-cinema);
+  z-index: 2;
+}
+
+.cap-cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(233, 180, 76, 0.14),
+    transparent 65%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms var(--ease-cinema);
+  z-index: 1;
 }
 
 .cap-cell:hover {
   background-color: #0b0f16;
-  color: var(--ink-bone);
-  border-color: #0b0f16;
+  border-color: rgba(233, 180, 76, 0.34);
+  transform: translateY(-4px);
+  box-shadow: 0 24px 52px -14px rgba(8, 11, 16, 0.32);
 }
 
-.cap-cell:hover h3,
-.cap-cell:hover h4 {
+.cap-cell:hover::before {
+  transform: scaleX(1);
+}
+
+.cap-cell:hover::after {
+  opacity: 1;
+}
+
+.cap-title {
+  transition:
+    color 260ms var(--ease-cinema),
+    transform 320ms var(--ease-cinema);
+}
+
+.cap-cell:hover .cap-title {
   color: var(--ink-bone);
+  transform: translateX(4px);
 }
 
 .cap-cell:hover .cap-num {
   color: var(--accent-amber);
 }
 
+.cap-desc {
+  transition: color 260ms var(--ease-cinema);
+}
+
 .cap-cell:hover .cap-desc {
   color: var(--ink-silver);
 }
 
-/* Monumental Web Craft Index + Cursor-Following Visual Preview */
-.work-index:hover .work-index-row:not(:hover) {
-  opacity: 0.34;
-}
-
-.work-index-row {
+.cap-badge {
   transition:
-    opacity 320ms var(--ease-cinema),
-    border-color 320ms var(--ease-cinema);
+    background-color 280ms var(--ease-cinema),
+    border-color 280ms var(--ease-cinema),
+    color 280ms var(--ease-cinema),
+    transform 320ms var(--ease-cinema);
 }
 
-.work-index-row:hover .work-index-title {
-  transform: translateX(14px);
+.cap-cell:hover .cap-badge {
+  background-color: var(--accent-amber);
+  border-color: var(--accent-amber);
+  color: #080b10;
+  transform: translate(2px, -2px);
+}
+
+/* Web Craft Split-Stage Showcase (Zero floating overlay, 0% text covered) */
+.wc-stage-row {
+  transition: opacity 280ms var(--ease-cinema);
+}
+
+.wc-stage-row[data-wc-active="false"] {
+  opacity: 0.48;
+}
+
+.wc-stage-row[data-wc-active="false"]:hover {
+  opacity: 0.85;
+}
+
+.wc-row-bar {
+  transition:
+    background-color 280ms var(--ease-cinema),
+    box-shadow 280ms var(--ease-cinema);
+}
+
+.wc-stage-row[data-wc-active="true"] .wc-row-bar {
+  background-color: var(--accent-amber);
+  box-shadow: 0 0 12px rgba(233, 180, 76, 0.45);
+}
+
+.wc-row-title {
+  transition:
+    transform 340ms var(--ease-cinema),
+    color 240ms var(--ease-cinema);
+}
+
+.wc-stage-row[data-wc-active="true"] .wc-row-title {
+  transform: translateX(6px);
   color: #ffffff;
 }
 
-.work-index-title {
-  transition:
-    transform 420ms var(--ease-cinema),
-    color 260ms var(--ease-cinema);
-}
-
-#work-floating-preview {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 44;
-  width: 360px;
-  aspect-ratio: 16 / 10;
-  pointer-events: none;
+.wc-stage-img {
   opacity: 0;
-  scale: 0.94;
-  transform: translate3d(-500px, -500px, 0);
-  border: 1px solid rgba(233, 180, 76, 0.45);
-  border-radius: 12px;
-  background-color: #0c1018;
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
-  overflow: hidden;
-  will-change: transform, opacity;
+  transform: scale(1.045);
   transition:
-    opacity 220ms var(--ease-cinema),
-    scale 260ms var(--ease-cinema);
+    opacity 460ms var(--ease-cinema),
+    transform 680ms var(--ease-cinema);
+  pointer-events: none;
 }
 
-#work-floating-preview.is-visible {
+.wc-stage-img[data-active="true"] {
   opacity: 1;
-  scale: 1;
+  transform: scale(1);
 }
 
 /* Mechanical Rolling-Digit Odometer Timeline */
