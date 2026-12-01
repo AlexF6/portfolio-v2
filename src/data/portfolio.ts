@@ -38,6 +38,9 @@ export const PROFILE = {
   name: 'Alexsander González',
   shortName: 'ALEXSANDER GONZÁLEZ',
   role: 'Full-Stack & Applied AI Engineer',
+  headline: 'I build AI tools that run on your machine.',
+  tagline: 'Real-time audio, video and local models. No API keys, no cloud.',
+  resumeUrl: '/Alexsander-Gonzalez-CV.pdf',
   location: 'Medellín, Colombia · Remote',
   availability: 'Available for Full-Stack, Product & Applied AI roles',
   email: 'contact-portfolioxzx.economy604@aleeas.com',
@@ -45,13 +48,22 @@ export const PROFILE = {
   linkedinUrl: 'https://www.linkedin.com/in/alexsander-gonzález-farrayans-149a18267',
 };
 
+// Verifiable figures from the two flagship projects (see their case studies).
+export const HERO_PROOF = [
+  { value: '~8×', label: 'realtime local transcription on a mid-range GPU' },
+  { value: '6', label: 'stems separated on-device' },
+  { value: '0', label: 'API keys or cloud calls' },
+];
+
 export const COVER_STUDIO = {
   index: '01',
   slug: 'cover-studio',
   title: 'COVER STUDIO',
   tagline: 'Guitar cover recording & practice studio for Windows and web',
-  status: 'Private Repository · Case Study',
+  status: 'Live Web App · Open Source',
   href: '/projects/cover-studio',
+  liveUrl: 'https://cover-studio-xi.vercel.app/',
+  repoUrl: 'https://github.com/AlexF6/cover-studio',
   stackHeadline: 'Rust core-audio + Web AudioWorklet · ONNX DirectML',
   stackSubline: 'htdemucs_6s + Basic Pitch · SHA-256 Model Lock',
   specs: [
