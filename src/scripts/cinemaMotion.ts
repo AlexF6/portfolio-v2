@@ -1,10 +1,14 @@
-import Lenis from 'lenis';
+import type Lenis from 'lenis';
 import type { MorphTarget } from './orbitalStage';
 
 export function initCinemaMotion(): () => void {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const finePointer = window.matchMedia('(pointer: fine)').matches;
   const cleanups: (() => void)[] = [];
+  let disposed = false;
+  cleanups.push(() => {
+    disposed = true;
+  });
 
   // 0. Fast First-Visit Opening Curtain (000 -> 100 in ~520ms, session-gated)
   const curtain = document.getElementById('boot-curtain');
@@ -36,22 +40,12 @@ export function initCinemaMotion(): () => void {
     }
   }
 
-  // 1. Lenis Smooth Scroll
+  // 1. Lenis Smooth Scroll (loaded dynamically on desktop fine-pointer only; touch devices use native inertia)
   let lenis: Lenis | null = null;
   let lenisRaf = 0;
 
-  if (!reducedMotion) {
-    lenis = new Lenis({
-      lerp: 0.068,
-      smoothWheel: true,
-      wheelMultiplier: 0.92,
-    });
-
-    const tick = (time: number) => {
-      lenis?.raf(time);
-      lenisRaf = requestAnimationFrame(tick);
-    };
-    lenisRaf = requestAnimationFrame(tick);
+  if (!reducedMotion && finePointer) {
+    let modeObserver: MutationObserver | null = null;
 
     document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((anchor) => {
       const onAnchorClick = (e: Event) => {
@@ -61,30 +55,54 @@ export function initCinemaMotion(): () => void {
         if (!target) return;
         e.preventDefault();
         const anchorOffset = target.id === 'about' || target.id === 'work' ? 0 : -52;
-        lenis?.scrollTo(target, { offset: anchorOffset });
+        if (lenis) {
+          lenis.scrollTo(target, { offset: anchorOffset });
+        } else {
+          target.scrollIntoView({ behavior: 'smooth' });
+        }
       };
       anchor.addEventListener('click', onAnchorClick);
       cleanups.push(() => anchor.removeEventListener('click', onAnchorClick));
     });
 
-    const syncLenisLock = () => {
-      if (
-        document.body.classList.contains('experience-3d') ||
-        document.body.classList.contains('story-active') ||
-        document.body.classList.contains('menu-open')
-      ) {
-        lenis?.stop();
-      } else {
-        lenis?.start();
-      }
+    const mountLenis = () => {
+      void import('lenis').then(({ default: LenisCtor }) => {
+        if (disposed) return;
+        lenis = new LenisCtor({
+          lerp: 0.068,
+          smoothWheel: true,
+          wheelMultiplier: 0.92,
+        });
+
+        const tick = (time: number) => {
+          lenis?.raf(time);
+          lenisRaf = requestAnimationFrame(tick);
+        };
+        lenisRaf = requestAnimationFrame(tick);
+
+        const syncLenisLock = () => {
+          if (
+            document.body.classList.contains('experience-3d') ||
+            document.body.classList.contains('story-active') ||
+            document.body.classList.contains('menu-open')
+          ) {
+            lenis?.stop();
+          } else {
+            lenis?.start();
+          }
+        };
+        modeObserver = new MutationObserver(syncLenisLock);
+        modeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        syncLenisLock();
+      });
     };
-    const modeObserver = new MutationObserver(syncLenisLock);
-    modeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    syncLenisLock();
+
+    const lenisRafInit = requestAnimationFrame(mountLenis);
 
     cleanups.push(() => {
+      cancelAnimationFrame(lenisRafInit);
       cancelAnimationFrame(lenisRaf);
-      modeObserver.disconnect();
+      modeObserver?.disconnect();
       lenis?.destroy();
     });
   }
@@ -145,10 +163,17 @@ export function initCinemaMotion(): () => void {
       .filter((w): w is ResolvedWaypoint => w !== null)
       .sort((a, b) => a.top - b.top);
   };
-  measureWaypoints();
+  const wpInitRaf = requestAnimationFrame(measureWaypoints);
   window.addEventListener('resize', measureWaypoints, { passive: true });
-  window.setTimeout(measureWaypoints, 700);
-  cleanups.push(() => window.removeEventListener('resize', measureWaypoints));
+  const wpSettleTimer = window.setTimeout(measureWaypoints, 700);
+  document.fonts?.ready.then(() => {
+    if (!disposed) measureWaypoints();
+  });
+  cleanups.push(() => {
+    cancelAnimationFrame(wpInitRaf);
+    window.clearTimeout(wpSettleTimer);
+    window.removeEventListener('resize', measureWaypoints);
+  });
 
   const smoothstep = (t: number) => {
     const c = Math.max(0, Math.min(1, t));
@@ -401,10 +426,15 @@ export function initCinemaMotion(): () => void {
       const curr = waypoints[idx];
       const next = waypoints[Math.min(waypoints.length - 1, idx + 1)];
       const span = Math.max(vh * 0.65, next.top - curr.top);
-      const rawT = Math.max(0, Math.min(1, (probeY - curr.top) / span));
 
-      // Hold each sculpture razor-sharp while its section is centered, then swirl vividly into the next shape across the boundary
-      const morphMix = curr.shape === next.shape ? 1 : smoothstep((rawT - 0.44) / 0.48);
+      // Hold each sculpture 100% razor-sharp throughout its entire section;
+      // only morph across a tight boundary window right before entering the next section.
+      const morphWindow = Math.min(vh * 0.36, span * 0.42);
+      const morphStart = next.top - morphWindow;
+      const morphMix =
+        curr.shape === next.shape
+          ? 1
+          : smoothstep((probeY - morphStart) / Math.max(1, morphWindow));
 
       // Compute continuous surface light/dark mix so particle ink transitions cleanly at band borders
       const lightA = curr.surface === 'light' ? 1 : 0;
@@ -525,7 +555,9 @@ export function initCinemaMotion(): () => void {
           el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
           el.style.filter = blur > 0.18 ? `blur(${blur.toFixed(2)}px)` : '';
           el.style.pointerEvents = op > 0.55 ? 'auto' : 'none';
-          el.setAttribute('aria-hidden', op < 0.25 ? 'true' : 'false');
+          const isHidden = op < 0.25;
+          el.setAttribute('aria-hidden', isHidden ? 'true' : 'false');
+          (el as HTMLElement & { inert: boolean }).inert = isHidden;
         }
 
         if (aboutCounter) {
@@ -552,8 +584,13 @@ export function initCinemaMotion(): () => void {
   };
 
   window.addEventListener('scroll', updateScroll, { passive: true });
-  updateScroll();
-  cleanups.push(() => window.removeEventListener('scroll', updateScroll));
+  const initialScrollRaf = requestAnimationFrame(() => {
+    if (window.scrollY > 0) updateScroll();
+  });
+  cleanups.push(() => {
+    cancelAnimationFrame(initialScrollRaf);
+    window.removeEventListener('scroll', updateScroll);
+  });
 
   // 3. Global Section Observer -> Body Theme Cross-Fade + Ruler + Scroll-Driven 3D Shape
   const rulerItems = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-ruler-target]'));
@@ -610,9 +647,9 @@ export function initCinemaMotion(): () => void {
     document.body.setAttribute('data-theme', 'dark');
   }
 
-  // 4. Word-by-Word Kinetic Mask Reveals ([data-words])
+  // 4. Word-by-Word Kinetic Mask Reveals ([data-words] — split lazily as each heading approaches viewport)
   const wordHeadings = Array.from(document.querySelectorAll<HTMLElement>('[data-words]'));
-  wordHeadings.forEach((heading) => {
+  const splitHeadingWords = (heading: HTMLElement) => {
     if (heading.getAttribute('data-words-split') === 'true') return;
     const raw = heading.textContent?.trim() || '';
     if (!raw) return;
@@ -625,7 +662,7 @@ export function initCinemaMotion(): () => void {
           `<span class="word-mask" aria-hidden="true"><span class="word-inner" style="--word-delay:${idx * 42}ms">${word}</span></span>`
       )
       .join(' ');
-  });
+  };
 
   if (wordHeadings.length > 0) {
     if (reducedMotion) {
@@ -635,20 +672,17 @@ export function initCinemaMotion(): () => void {
         (entries) => {
           entries.forEach((entry) => {
             if (!entry.isIntersecting) return;
-            entry.target.setAttribute('data-words-visible', 'true');
-            wordObserver.unobserve(entry.target);
+            const el = entry.target as HTMLElement;
+            splitHeadingWords(el);
+            requestAnimationFrame(() => {
+              el.setAttribute('data-words-visible', 'true');
+            });
+            wordObserver.unobserve(el);
           });
         },
-        { rootMargin: '0px 0px -6% 0px', threshold: 0.05 }
+        { rootMargin: '160px 0px -4% 0px', threshold: 0.01 }
       );
-      wordHeadings.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.95 && rect.bottom > 0) {
-          requestAnimationFrame(() => el.setAttribute('data-words-visible', 'true'));
-        } else {
-          wordObserver.observe(el);
-        }
-      });
+      wordHeadings.forEach((el) => wordObserver.observe(el));
       cleanups.push(() => wordObserver.disconnect());
     }
   }
@@ -740,8 +774,9 @@ export function initCinemaMotion(): () => void {
 
     window.addEventListener('scroll', syncTimelineFromScroll, { passive: true });
     window.addEventListener('resize', syncTimelineFromScroll, { passive: true });
-    syncTimelineFromScroll();
+    const tlInitRaf = requestAnimationFrame(syncTimelineFromScroll);
     cleanups.push(() => {
+      cancelAnimationFrame(tlInitRaf);
       window.removeEventListener('scroll', syncTimelineFromScroll);
       window.removeEventListener('resize', syncTimelineFromScroll);
     });

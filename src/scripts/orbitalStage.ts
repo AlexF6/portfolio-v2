@@ -75,42 +75,42 @@ const TARGET_CONFIG: Record<MorphTarget, TargetConfig> = {
   },
   globe: {
     shiftX: 0.28,
-    camZ: 7.4,
-    camY: -0.1,
+    camZ: 7.5,
+    camY: -0.06,
     wireOpacity: 0.0,
-    amberBoost: 0.75,
+    amberBoost: 0.78,
     spinSpeed: 0.16,
     baseRotX: 0.22,
     baseRotY: 0.8,
     baseRotZ: -0.14,
-    scale: 0.84,
-    alpha: 0.44,
+    scale: 0.88,
+    alpha: 0.84,
   },
   'cover-studio': {
-    shiftX: 0.32,
-    camZ: 7.5,
-    camY: -0.06,
+    shiftX: 0.26,
+    camZ: 8.1,
+    camY: -0.04,
     wireOpacity: 0.0,
-    amberBoost: 0.92,
+    amberBoost: 0.88,
     spinSpeed: 0.14,
-    baseRotX: 0.64,
-    baseRotY: -0.25,
-    baseRotZ: 0.12,
+    baseRotX: 0.44,
+    baseRotY: 0.0,
+    baseRotZ: -0.24,
     scale: 0.88,
-    alpha: 0.36,
+    alpha: 0.88,
   },
   clips: {
-    shiftX: -0.32,
-    camZ: 7.8,
-    camY: 0.04,
+    shiftX: -0.28,
+    camZ: 8.3,
+    camY: 0.02,
     wireOpacity: 0.0,
-    amberBoost: 0.96,
-    spinSpeed: 0.12,
-    baseRotX: 0.12,
-    baseRotY: 0.32,
+    amberBoost: 0.94,
+    spinSpeed: 0.0,
+    baseRotX: 0.14,
+    baseRotY: 0.26,
     baseRotZ: 0.0,
-    scale: 0.86,
-    alpha: 0.36,
+    scale: 0.82,
+    alpha: 0.56,
   },
   planets: {
     shiftX: 0.2,
@@ -126,17 +126,17 @@ const TARGET_CONFIG: Record<MorphTarget, TargetConfig> = {
     alpha: 0.94,
   },
   'web-craft': {
-    shiftX: 0.28,
-    camZ: 8.0,
-    camY: 0.05,
+    shiftX: 0.0,
+    camZ: 8.8,
+    camY: -0.04,
     wireOpacity: 0.0,
-    amberBoost: 0.68,
+    amberBoost: 0.72,
     spinSpeed: 0.11,
     baseRotX: 0.28,
     baseRotY: -0.18,
-    baseRotZ: 0.08,
-    scale: 0.94,
-    alpha: 0.58,
+    baseRotZ: 0.1,
+    scale: 0.82,
+    alpha: 0.28,
   },
   cube: {
     shiftX: 0.3,
@@ -224,11 +224,9 @@ const SHARED_DEFORM_GLSL = `
     pos.xy += ptrVel * (0.28 * influence);
     pos.z += (0.26 * influence) + rippleWave * (0.09 + velMag * 0.06);
 
-    // Kinetic scroll-velocity warp: particles stretch & bloom gently when gliding fast
-    float sWarp = clamp(scrollVel, -1.8, 1.8);
-    pos.y -= sWarp * 0.24 * (0.35 + abs(basePos.x) * 0.22);
-    pos.z += abs(sWarp) * 0.36 * sin(basePos.x * 1.4 + basePos.y * 1.2);
-    pos *= (1.0 + abs(sWarp) * 0.06);
+    // Subtle rigid vertical parallax lag on scroll (never bends or distorts sculpture geometry)
+    float sLag = clamp(scrollVel, -1.2, 1.2);
+    pos.y -= sLag * 0.045;
 
     return pos;
   }
@@ -310,16 +308,15 @@ const POINT_VERTEX_SHADER = `
   ${SHARED_DEFORM_GLSL}
 
   void main() {
-    // Volumetric 3D vortex arc during morph transitions so scrolling visibly swirls particles into the next sculpture
-    float arc = sin(uMorphMix * 3.14159265) * (0.65 + aSeed * 0.85);
+    // Smooth, cohesive cosmic swirl during morph transitions (no chaotic scatter)
+    float arc = sin(uMorphMix * 3.14159265) * (0.55 + aSeed * 0.45);
     vec3 blended = mix(position, aTarget, uMorphMix);
-    float swirlAngle = arc * 1.15 * (aSeed - 0.5);
+    float swirlAngle = arc * 0.38;
     float cs = cos(swirlAngle);
     float sn = sin(swirlAngle);
     blended.xz = mat2(cs, -sn, sn, cs) * blended.xz;
-    blended.xy = mat2(cos(arc * 0.35), -sin(arc * 0.35), sin(arc * 0.35), cos(arc * 0.35)) * blended.xy;
-    blended.z += arc * (aSeed - 0.5) * 1.45;
-    blended += normalize(blended + vec3(0.0001)) * (arc * 0.32);
+    blended.z += arc * (aSeed - 0.5) * 0.32;
+    blended += normalize(blended + vec3(0.0001)) * (arc * 0.11);
 
     // Interactive radial shockwave burst (triggered on Story clicks, chapter jumps, & portal entry)
     if (uShockwave > 0.001) {
@@ -630,250 +627,380 @@ function resolveHeroShape(): HeroShape {
   return q && q in HERO_SHAPES ? (q as HeroShape) : 'terrain';
 }
 
-function generateFormations(count: number, shape: HeroShape): Record<MorphTarget, Float32Array> {
-  const orbital = new Float32Array(count * 3);
-  const coverStudio = new Float32Array(count * 3);
-  const clips = new Float32Array(count * 3);
-  const webCraft = new Float32Array(count * 3);
-  const experience = new Float32Array(count * 3);
+function hash01(n: number): number {
+  const s = Math.sin(n) * 43758.5453123;
+  return s - Math.floor(s);
+}
 
-  const majorR = 2.2;
-  const minorR = 0.84;
-
-  for (let i = 0; i < count; i++) {
-    const i3 = i * 3;
-    const u = ((i * 0.61803398875) % 1) * Math.PI * 2;
-    const v = (((i / count) * 43.0) % 1) * Math.PI * 2;
-    const jitter = (((i * 19.7) % 1) - 0.5) * 0.14;
-
-    // 0: hero shape (see HERO_SHAPES)
-    HERO_SHAPES[shape].fill(i, jitter, orbital, i3);
-
-    // 1: Cover Studio — 6-Stem Harmonic Acoustic Wave / Vinyl Groove Disk
-    const harmonic = 1.0 + 0.26 * Math.sin(u * 6.0) + 0.14 * Math.cos(v * 3.0);
-    const rAcoustic = (minorR * 0.78 + jitter) * harmonic;
-    coverStudio[i3] = (majorR * 1.1 + rAcoustic * Math.cos(v)) * Math.cos(u);
-    coverStudio[i3 + 1] = (majorR * 0.84 + rAcoustic * Math.cos(v)) * Math.sin(u);
-    coverStudio[i3 + 2] = rAcoustic * Math.sin(v) * 1.5 + Math.sin(u * 6.0) * 0.4;
-
-    // 2: Clips — Vertical 9:16 Cinema Frame Prism + YuNet Speaker Reticle
-    const bucket = i % 10;
-    if (bucket < 7) {
-      const t = (i / count) * Math.PI * 2;
-      const side = i % 4;
-      const w = 1.58;
-      const h = 2.8;
-      const depth = (((i * 7.13) % 1) - 0.5) * 0.82;
-      const s = ((i * 0.381966) % 1) * 2 - 1;
-      if (side === 0) {
-        clips[i3] = s * w;
-        clips[i3 + 1] = h;
-      } else if (side === 1) {
-        clips[i3] = s * w;
-        clips[i3 + 1] = -h;
-      } else if (side === 2) {
-        clips[i3] = w;
-        clips[i3 + 1] = s * h;
-      } else {
-        clips[i3] = -w;
-        clips[i3 + 1] = s * h;
-      }
-      clips[i3 + 2] = depth + Math.sin(t * 2.0) * 0.14;
-    } else {
-      const phi = Math.acos(1 - 2 * ((i * 0.293) % 1));
-      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-      const rad = 0.88 + jitter * 0.5;
-      clips[i3] = rad * Math.sin(phi) * Math.cos(theta);
-      clips[i3 + 1] = rad * Math.cos(phi) + 0.35;
-      clips[i3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
-    }
-
-    // 3: Web Craft — Expanded Geodesic Constellation
-    const phi2 = Math.acos(1 - 2 * ((i + 0.5) / count));
-    const theta2 = Math.PI * (1 + Math.sqrt(5)) * i;
-    const rad2 = 2.62 + Math.sin(phi2 * 5.0) * 0.34 + jitter;
-    webCraft[i3] = rad2 * Math.sin(phi2) * Math.cos(theta2);
-    webCraft[i3 + 1] = rad2 * Math.cos(phi2);
-    webCraft[i3 + 2] = rad2 * Math.sin(phi2) * Math.sin(theta2);
-
-    // 4: Experience — Double Trajectory Helix with Cross-Rungs
-    const hNorm = (i / count) * 2 - 1;
-    const turns = 3.2;
-    const angle = hNorm * Math.PI * 2 * turns;
-    const helixR = 1.32 + jitter * 0.5;
-    const yPos = hNorm * 3.15;
-    if (i % 7 === 0) {
-      const rungT = ((i * 0.317) % 1) * 2 - 1;
-      experience[i3] = Math.cos(angle) * helixR * rungT;
-      experience[i3 + 1] = yPos;
-      experience[i3 + 2] = Math.sin(angle) * helixR * rungT;
-    } else {
-      const strandOffset = i % 2 === 0 ? 0 : Math.PI;
-      experience[i3] = Math.cos(angle + strandOffset) * helixR;
-      experience[i3 + 1] = yPos + jitter * 0.4;
-      experience[i3 + 2] = Math.sin(angle + strandOffset) * helixR;
-    }
+function buildFormation(target: MorphTarget, count: number, shape: HeroShape): Float32Array {
+  if (target === 'contact') {
+    return buildNameFormation(count);
   }
 
-  const ring = new Float32Array(count * 3);
-  const globe = new Float32Array(count * 3);
-  const planets = new Float32Array(count * 3);
-  const cube = new Float32Array(count * 3);
-  const monolith = new Float32Array(count * 3);
+  const out = new Float32Array(count * 3);
 
-  const planetCenters = [
-    { x: -1.75, y: 0.72, z: 0.35, r: 0.66 },   // Cover Studio
-    { x: 1.65, y: 0.52, z: -0.45, r: 0.58 },   // Clips
-    { x: -0.65, y: -1.32, z: 0.55, r: 0.48 },  // SPOT-AI
-    { x: 1.12, y: -1.18, z: -0.25, r: 0.44 },  // NANA Beauty
-  ];
-
-  // Medellín lat 6.25°N, lon -75.56°W on 3D Globe
-  const medLat = (6.25 * Math.PI) / 180;
-  const medLon = (-75.56 * Math.PI) / 180;
-  const medX = Math.cos(medLat) * Math.cos(medLon) * 2.38;
-  const medY = Math.sin(medLat) * 2.38;
-  const medZ = Math.cos(medLat) * Math.sin(medLon) * 2.38;
-
-  const hash01 = (n: number) => {
-    const s = Math.sin(n) * 43758.5453123;
-    return s - Math.floor(s);
-  };
-
-  for (let i = 0; i < count; i++) {
-    const i3 = i * 3;
-    const sA = hash01(i * 12.9898 + 1.2345);
-    const sB = hash01(i * 78.233 + 6.7891);
-    const sC = hash01(i * 39.425 + 11.3579);
-
-    // A: Portal Ring — luminous breathing halo framing the entry gate
-    const ringAng = (i / count) * Math.PI * 2 + (sA - 0.5) * 0.08;
-    const ringBand = (sB - 0.5) * 0.62 + Math.sin(ringAng * 5.0) * 0.06;
-    const ringR = 2.48 + ringBand;
-    ring[i3] = Math.cos(ringAng) * ringR;
-    ring[i3 + 1] = Math.sin(ringAng) * ringR;
-    ring[i3 + 2] = (sC - 0.5) * 0.55;
-
-    // B: 3D Globe (full volumetric sphere + continents + orbital halo + Medellín beacon)
-    if (i < count * 0.07) {
-      // Glowing concentrated Medellín beacon + vertical pulse spire
-      const spire = sB * 0.65;
-      const spread = (sC - 0.5) * 0.14;
-      globe[i3] = medX * (1 + spire * 0.2) + spread;
-      globe[i3 + 1] = medY * (1 + spire * 0.2) + spread;
-      globe[i3 + 2] = medZ * (1 + spire * 0.2) + spread;
-    } else if (i < count * 0.18) {
-      // Tilted orbital ring around Earth
-      const oa = (i / (count * 0.11)) * Math.PI * 2;
-      const orad = 2.95 + (sB - 0.5) * 0.12;
-      globe[i3] = Math.cos(oa) * orad;
-      globe[i3 + 1] = Math.sin(oa) * 0.42 + (sC - 0.5) * 0.06;
-      globe[i3 + 2] = Math.sin(oa) * orad;
-    } else {
-      const phiG = Math.acos(1 - 2 * sA);
-      const thetaG = sB * Math.PI * 2;
-      const continentBump =
-        Math.sin(phiG * 4.2 + 0.6) * Math.cos(thetaG * 3.1) > 0.12 ? 0.1 : 0.0;
-      const gr = 2.15 + continentBump + (sC - 0.5) * 0.05;
-      globe[i3] = gr * Math.sin(phiG) * Math.cos(thetaG);
-      globe[i3 + 1] = gr * Math.cos(phiG);
-      globe[i3 + 2] = gr * Math.sin(phiG) * Math.sin(thetaG);
-    }
-
-    // C: 4 Full 3D Orbiting Project Planets + Orbital Tracks
-    if (i < count * 0.2) {
-      const trackIdx = i % 2;
-      const ta = sA * Math.PI * 2;
-      const tr = trackIdx === 0 ? 1.95 : 2.85;
-      planets[i3] = Math.cos(ta) * tr;
-      planets[i3 + 1] = (sB - 0.5) * 0.06;
-      planets[i3 + 2] = Math.sin(ta) * tr;
-    } else {
-      const p = planetCenters[i % planetCenters.length];
-      const phiP = Math.acos(1 - 2 * sA);
-      const thetaP = sB * Math.PI * 2;
-      const pr = p.r * (0.94 + sC * 0.1);
-      planets[i3] = p.x + pr * Math.sin(phiP) * Math.cos(thetaP);
-      planets[i3 + 1] = p.y + pr * Math.cos(phiP);
-      planets[i3 + 2] = p.z + pr * Math.sin(phiP) * Math.sin(thetaP);
-    }
-
-    // D: Architectural Precision Cube Lattice + Inner Core (Capabilities section)
-    const halfC = 1.82;
-    if (i < count * 0.42) {
-      // 12 crisp cube edges
-      const edge = i % 12;
-      const tE = sA * 2 - 1;
-      const eJit = (sB - 0.5) * 0.06;
-      const eJit2 = (sC - 0.5) * 0.06;
-      const s1 = edge % 2 === 0 ? -1 : 1;
-      const s2 = Math.floor(edge / 2) % 2 === 0 ? -1 : 1;
-      if (edge < 4) {
-        cube[i3] = tE * halfC;
-        cube[i3 + 1] = s1 * halfC + eJit;
-        cube[i3 + 2] = s2 * halfC + eJit2;
-      } else if (edge < 8) {
-        cube[i3] = s1 * halfC + eJit;
-        cube[i3 + 1] = tE * halfC;
-        cube[i3 + 2] = s2 * halfC + eJit2;
-      } else {
-        cube[i3] = s1 * halfC + eJit;
-        cube[i3 + 1] = s2 * halfC + eJit2;
-        cube[i3 + 2] = tE * halfC;
+  switch (target) {
+    case 'orbital': {
+      const fill = HERO_SHAPES[shape].fill;
+      for (let i = 0; i < count; i++) {
+        const jitter = (((i * 19.7) % 1) - 0.5) * 0.14;
+        fill(i, jitter, out, i * 3);
       }
-    } else if (i < count * 0.8) {
-      // Dotted 6 faces
-      const face = i % 6;
-      const uF = (sA * 2 - 1) * halfC;
-      const vF = (sB * 2 - 1) * halfC;
-      const signF = face % 2 === 0 ? 1 : -1;
-      if (face < 2) {
-        cube[i3] = signF * halfC;
-        cube[i3 + 1] = uF;
-        cube[i3 + 2] = vF;
-      } else if (face < 4) {
-        cube[i3] = uF;
-        cube[i3 + 1] = signF * halfC;
-        cube[i3 + 2] = vF;
-      } else {
-        cube[i3] = uF;
-        cube[i3 + 1] = vF;
-        cube[i3 + 2] = signF * halfC;
-      }
-    } else {
-      // Glowing inner architectural core sphere
-      const phiC = Math.acos(1 - 2 * sA);
-      const thetaC = sB * Math.PI * 2;
-      const rc = 0.72 + (sC - 0.5) * 0.08;
-      cube[i3] = rc * Math.sin(phiC) * Math.cos(thetaC);
-      cube[i3 + 1] = rc * Math.cos(phiC);
-      cube[i3 + 2] = rc * Math.sin(phiC) * Math.sin(thetaC);
+      return out;
     }
 
-    // E: Full 3D Faceted Octahedral Monolith Crystal (Philosophy chapter — shatters on click!)
-    const uM = sA * 2 - 1;
-    const vM = sB * 2 - 1;
-    const wM = sC * 2 - 1;
-    const l1 = Math.abs(uM) + Math.abs(vM) + Math.abs(wM) + 0.0001;
-    const scaleM = 2.45;
-    monolith[i3] = (uM / l1) * scaleM * 0.92;
-    monolith[i3 + 1] = (vM / l1) * scaleM * 1.28;
-    monolith[i3 + 2] = (wM / l1) * scaleM * 0.92;
+    case 'cover-studio': {
+      // Saturn — Ringed Gas Giant with Cassini Division + 2 Orbiting Moons (iconic from every 360° angle)
+      const moons = [
+        { x: 2.58, y: 0.28, z: 1.18, r: 0.24 },
+        { x: -2.28, y: -0.22, z: -1.08, r: 0.16 },
+      ];
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const sA = hash01(i * 12.9898 + 1.2345);
+        const sB = hash01(i * 78.233 + 6.7891);
+        const sC = hash01(i * 39.425 + 11.3579);
+
+        if (i < count * 0.46) {
+          // Dense oblate planet sphere with subtle gas-giant latitude bands
+          const phi = Math.acos(1 - 2 * sA);
+          const theta = sB * Math.PI * 2;
+          const band = 1.0 + Math.sin(phi * 10.0) * 0.015;
+          const r = 1.24 * band + (sC - 0.5) * 0.03;
+          out[i3] = r * Math.sin(phi) * Math.cos(theta);
+          out[i3 + 1] = r * 0.92 * Math.cos(phi);
+          out[i3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+        } else if (i < count * 0.92) {
+          // Iconic double ring system separated by crisp Cassini Division gap
+          const ang = sA * Math.PI * 2;
+          const inOuterRing = i >= count * 0.72;
+          const r = inOuterRing
+            ? 2.34 + sB * 0.52   // Outer A-ring
+            : 1.62 + sB * 0.56;  // Inner B-ring (gap 2.18..2.34 = Cassini Division)
+          out[i3] = Math.cos(ang) * r;
+          out[i3 + 1] = (sC - 0.5) * 0.045;
+          out[i3 + 2] = Math.sin(ang) * r;
+        } else {
+          // 2 small crisp orbiting moons
+          const m = moons[i % moons.length];
+          const phi = Math.acos(1 - 2 * sA);
+          const theta = sB * Math.PI * 2;
+          const r = m.r * (0.94 + sC * 0.08);
+          out[i3] = m.x + r * Math.sin(phi) * Math.cos(theta);
+          out[i3 + 1] = m.y + r * Math.cos(phi);
+          out[i3 + 2] = m.z + r * Math.sin(phi) * Math.sin(theta);
+        }
+      }
+      return out;
+    }
+
+    case 'clips': {
+      // Crisp 9:16 Vertical Cinema Frame Prism + YuNet Active-Speaker Reticle Sphere
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const sA = hash01(i * 12.9898 + 1.2345);
+        const sB = hash01(i * 78.233 + 6.7891);
+        const sC = hash01(i * 39.425 + 11.3579);
+        if (i < count * 0.66) {
+          // Crisp 3D 9:16 wireframe prism edges (front & back frames + 4 depth rails)
+          const edge = i % 12;
+          const w = 1.38;
+          const h = 2.38;
+          const d = 0.36;
+          const tE = sA * 2 - 1;
+          const j1 = (sB - 0.5) * 0.055;
+          const j2 = (sC - 0.5) * 0.055;
+          const zSign = edge % 2 === 0 ? 1 : -1;
+          if (edge < 4) {
+            const ySign = edge < 2 ? 1 : -1;
+            out[i3] = tE * w;
+            out[i3 + 1] = ySign * h + j1;
+            out[i3 + 2] = zSign * d + j2;
+          } else if (edge < 8) {
+            const xSign = edge < 6 ? 1 : -1;
+            out[i3] = xSign * w + j1;
+            out[i3 + 1] = tE * h;
+            out[i3 + 2] = zSign * d + j2;
+          } else {
+            const corner = edge - 8;
+            out[i3] = (corner % 2 === 0 ? 1 : -1) * w + j1;
+            out[i3 + 1] = (corner < 2 ? 1 : -1) * h + j2;
+            out[i3 + 2] = tE * d;
+          }
+        } else {
+          // Centered YuNet tracked speaker sphere + horizontal scan ring
+          if (i < count * 0.88) {
+            const phi = Math.acos(1 - 2 * sA);
+            const theta = sB * Math.PI * 2;
+            const rad = 0.78 + (sC - 0.5) * 0.05;
+            out[i3] = rad * Math.sin(phi) * Math.cos(theta);
+            out[i3 + 1] = rad * Math.cos(phi) + 0.24;
+            out[i3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
+          } else {
+            const a = sA * Math.PI * 2;
+            const r = 1.06 + (sB - 0.5) * 0.04;
+            out[i3] = Math.cos(a) * r;
+            out[i3 + 1] = 0.24 + (sC - 0.5) * 0.04;
+            out[i3 + 2] = Math.sin(a) * r;
+          }
+        }
+      }
+      return out;
+    }
+
+    case 'web-craft': {
+      // Crisp Dual-Shell Architectural Geodesic Sphere + Equatorial & Polar Meridian Rings
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const sA = hash01(i * 12.9898 + 1.2345);
+        const sB = hash01(i * 78.233 + 6.7891);
+        const sC = hash01(i * 39.425 + 11.3579);
+        if (i < count * 0.24) {
+          // 3 orthogonal crisp orbital meridian rings
+          const ringIdx = i % 3;
+          const a = sA * Math.PI * 2;
+          const r = 2.38 + (sB - 0.5) * 0.05;
+          const j = (sC - 0.5) * 0.04;
+          if (ringIdx === 0) {
+            out[i3] = Math.cos(a) * r;
+            out[i3 + 1] = j;
+            out[i3 + 2] = Math.sin(a) * r;
+          } else if (ringIdx === 1) {
+            out[i3] = Math.cos(a) * r;
+            out[i3 + 1] = Math.sin(a) * r;
+            out[i3 + 2] = j;
+          } else {
+            out[i3] = j;
+            out[i3 + 1] = Math.cos(a) * r;
+            out[i3 + 2] = Math.sin(a) * r;
+          }
+        } else if (i < count * 0.78) {
+          // Crisp outer Fibonacci geodesic sphere
+          const phi2 = Math.acos(1 - 2 * ((i + 0.5) / count));
+          const theta2 = Math.PI * (1 + Math.sqrt(5)) * i;
+          const rad2 = 1.98 + (sC - 0.5) * 0.04;
+          out[i3] = rad2 * Math.sin(phi2) * Math.cos(theta2);
+          out[i3 + 1] = rad2 * Math.cos(phi2);
+          out[i3 + 2] = rad2 * Math.sin(phi2) * Math.sin(theta2);
+        } else {
+          // Inner glowing architectural core sphere
+          const phiIn = Math.acos(1 - 2 * sA);
+          const thetaIn = sB * Math.PI * 2;
+          const radIn = 0.88 + (sC - 0.5) * 0.04;
+          out[i3] = radIn * Math.sin(phiIn) * Math.cos(thetaIn);
+          out[i3 + 1] = radIn * Math.cos(phiIn);
+          out[i3 + 2] = radIn * Math.sin(phiIn) * Math.sin(thetaIn);
+        }
+      }
+      return out;
+    }
+
+    case 'experience': {
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const jitter = (((i * 19.7) % 1) - 0.5) * 0.14;
+        const hNorm = (i / count) * 2 - 1;
+        const turns = 3.2;
+        const angle = hNorm * Math.PI * 2 * turns;
+        const helixR = 1.32 + jitter * 0.5;
+        const yPos = hNorm * 3.15;
+        if (i % 7 === 0) {
+          const rungT = ((i * 0.317) % 1) * 2 - 1;
+          out[i3] = Math.cos(angle) * helixR * rungT;
+          out[i3 + 1] = yPos;
+          out[i3 + 2] = Math.sin(angle) * helixR * rungT;
+        } else {
+          const strandOffset = i % 2 === 0 ? 0 : Math.PI;
+          out[i3] = Math.cos(angle + strandOffset) * helixR;
+          out[i3 + 1] = yPos + jitter * 0.4;
+          out[i3 + 2] = Math.sin(angle + strandOffset) * helixR;
+        }
+      }
+      return out;
+    }
+
+    case 'ring': {
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const sA = hash01(i * 12.9898 + 1.2345);
+        const sB = hash01(i * 78.233 + 6.7891);
+        const sC = hash01(i * 39.425 + 11.3579);
+        const ringAng = (i / count) * Math.PI * 2 + (sA - 0.5) * 0.08;
+        const ringBand = (sB - 0.5) * 0.62 + Math.sin(ringAng * 5.0) * 0.06;
+        const ringR = 2.48 + ringBand;
+        out[i3] = Math.cos(ringAng) * ringR;
+        out[i3 + 1] = Math.sin(ringAng) * ringR;
+        out[i3 + 2] = (sC - 0.5) * 0.55;
+      }
+      return out;
+    }
+
+    case 'globe': {
+      const medLat = (6.25 * Math.PI) / 180;
+      const medLon = (-75.56 * Math.PI) / 180;
+      const nx = Math.cos(medLat) * Math.cos(medLon);
+      const ny = Math.sin(medLat);
+      const nz = Math.cos(medLat) * Math.sin(medLon);
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const sA = hash01(i * 12.9898 + 1.2345);
+        const sB = hash01(i * 78.233 + 6.7891);
+        const sC = hash01(i * 39.425 + 11.3579);
+        if (i < count * 0.05) {
+          // Crisp spherical Medellín beacon pin + slender vertical radial spire
+          const rad = 2.18 + sA * 0.52;
+          const jx = (sB - 0.5) * 0.05;
+          const jy = (sC - 0.5) * 0.05;
+          const jz = (hash01(i * 51.13 + 3.1) - 0.5) * 0.05;
+          out[i3] = nx * rad + jx;
+          out[i3 + 1] = ny * rad + jy;
+          out[i3 + 2] = nz * rad + jz;
+        } else if (i < count * 0.18) {
+          // Tilted orbital ring around Earth
+          const oa = (i / (count * 0.13)) * Math.PI * 2;
+          const orad = 2.92 + (sB - 0.5) * 0.09;
+          out[i3] = Math.cos(oa) * orad;
+          out[i3 + 1] = Math.sin(oa) * 0.42 + (sC - 0.5) * 0.04;
+          out[i3 + 2] = Math.sin(oa) * orad;
+        } else if (i < count * 0.34) {
+          // Crisp latitude parallels & longitude meridians
+          const gr = 2.17;
+          if (i % 2 === 0) {
+            const latIdx = (i % 5) - 2; // -2..2
+            const lat = latIdx * 0.46;
+            const lon = sA * Math.PI * 2;
+            out[i3] = gr * Math.cos(lat) * Math.cos(lon);
+            out[i3 + 1] = gr * Math.sin(lat);
+            out[i3 + 2] = gr * Math.cos(lat) * Math.sin(lon);
+          } else {
+            const lonIdx = i % 6;
+            const lon = (lonIdx / 6) * Math.PI * 2;
+            const phi = sA * Math.PI;
+            out[i3] = gr * Math.sin(phi) * Math.cos(lon);
+            out[i3 + 1] = gr * Math.cos(phi);
+            out[i3 + 2] = gr * Math.sin(phi) * Math.sin(lon);
+          }
+        } else {
+          const phiG = Math.acos(1 - 2 * sA);
+          const thetaG = sB * Math.PI * 2;
+          const continentBump =
+            Math.sin(phiG * 4.2 + 0.6) * Math.cos(thetaG * 3.1) > 0.12 ? 0.08 : 0.0;
+          const gr = 2.15 + continentBump + (sC - 0.5) * 0.035;
+          out[i3] = gr * Math.sin(phiG) * Math.cos(thetaG);
+          out[i3 + 1] = gr * Math.cos(phiG);
+          out[i3 + 2] = gr * Math.sin(phiG) * Math.sin(thetaG);
+        }
+      }
+      return out;
+    }
+
+    case 'planets': {
+      const planetCenters = [
+        { x: -1.75, y: 0.72, z: 0.35, r: 0.66 },
+        { x: 1.65, y: 0.52, z: -0.45, r: 0.58 },
+        { x: -0.65, y: -1.32, z: 0.55, r: 0.48 },
+        { x: 1.12, y: -1.18, z: -0.25, r: 0.44 },
+      ];
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const sA = hash01(i * 12.9898 + 1.2345);
+        const sB = hash01(i * 78.233 + 6.7891);
+        const sC = hash01(i * 39.425 + 11.3579);
+        if (i < count * 0.2) {
+          const trackIdx = i % 2;
+          const ta = sA * Math.PI * 2;
+          const tr = trackIdx === 0 ? 1.95 : 2.85;
+          out[i3] = Math.cos(ta) * tr;
+          out[i3 + 1] = (sB - 0.5) * 0.06;
+          out[i3 + 2] = Math.sin(ta) * tr;
+        } else {
+          const p = planetCenters[i % planetCenters.length];
+          const phiP = Math.acos(1 - 2 * sA);
+          const thetaP = sB * Math.PI * 2;
+          const pr = p.r * (0.94 + sC * 0.1);
+          out[i3] = p.x + pr * Math.sin(phiP) * Math.cos(thetaP);
+          out[i3 + 1] = p.y + pr * Math.cos(phiP);
+          out[i3 + 2] = p.z + pr * Math.sin(phiP) * Math.sin(thetaP);
+        }
+      }
+      return out;
+    }
+
+    case 'cube': {
+      const halfC = 1.82;
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const sA = hash01(i * 12.9898 + 1.2345);
+        const sB = hash01(i * 78.233 + 6.7891);
+        const sC = hash01(i * 39.425 + 11.3579);
+        if (i < count * 0.42) {
+          const edge = i % 12;
+          const tE = sA * 2 - 1;
+          const eJit = (sB - 0.5) * 0.06;
+          const eJit2 = (sC - 0.5) * 0.06;
+          const s1 = edge % 2 === 0 ? -1 : 1;
+          const s2 = Math.floor(edge / 2) % 2 === 0 ? -1 : 1;
+          if (edge < 4) {
+            out[i3] = tE * halfC;
+            out[i3 + 1] = s1 * halfC + eJit;
+            out[i3 + 2] = s2 * halfC + eJit2;
+          } else if (edge < 8) {
+            out[i3] = s1 * halfC + eJit;
+            out[i3 + 1] = tE * halfC;
+            out[i3 + 2] = s2 * halfC + eJit2;
+          } else {
+            out[i3] = s1 * halfC + eJit;
+            out[i3 + 1] = s2 * halfC + eJit2;
+            out[i3 + 2] = tE * halfC;
+          }
+        } else if (i < count * 0.8) {
+          const face = i % 6;
+          const uF = (sA * 2 - 1) * halfC;
+          const vF = (sB * 2 - 1) * halfC;
+          const signF = face % 2 === 0 ? 1 : -1;
+          if (face < 2) {
+            out[i3] = signF * halfC;
+            out[i3 + 1] = uF;
+            out[i3 + 2] = vF;
+          } else if (face < 4) {
+            out[i3] = uF;
+            out[i3 + 1] = signF * halfC;
+            out[i3 + 2] = vF;
+          } else {
+            out[i3] = uF;
+            out[i3 + 1] = vF;
+            out[i3 + 2] = signF * halfC;
+          }
+        } else {
+          const phiC = Math.acos(1 - 2 * sA);
+          const thetaC = sB * Math.PI * 2;
+          const rc = 0.72 + (sC - 0.5) * 0.08;
+          out[i3] = rc * Math.sin(phiC) * Math.cos(thetaC);
+          out[i3 + 1] = rc * Math.cos(phiC);
+          out[i3 + 2] = rc * Math.sin(phiC) * Math.sin(thetaC);
+        }
+      }
+      return out;
+    }
+
+    case 'monolith': {
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const sA = hash01(i * 12.9898 + 1.2345);
+        const sB = hash01(i * 78.233 + 6.7891);
+        const sC = hash01(i * 39.425 + 11.3579);
+        const uM = sA * 2 - 1;
+        const vM = sB * 2 - 1;
+        const wM = sC * 2 - 1;
+        const l1 = Math.abs(uM) + Math.abs(vM) + Math.abs(wM) + 0.0001;
+        const scaleM = 2.45;
+        out[i3] = (uM / l1) * scaleM * 0.92;
+        out[i3 + 1] = (vM / l1) * scaleM * 1.28;
+        out[i3 + 2] = (wM / l1) * scaleM * 0.92;
+      }
+      return out;
+    }
   }
-
-  return {
-    ring,
-    orbital,
-    globe,
-    'cover-studio': coverStudio,
-    clips,
-    planets,
-    'web-craft': webCraft,
-    cube,
-    experience,
-    monolith,
-    contact: buildNameFormation(count),
-  };
 }
 
 export function mountOrbitalStage(
@@ -883,14 +1010,14 @@ export function mountOrbitalStage(
 ): OrbitalStageHandle | null {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isCompact = window.innerWidth < 768;
-  const particleCount = isCompact ? 4200 : 12000;
-  const dustCount = isCompact ? 600 : 1800;
+  const particleCount = isCompact ? 2200 : 10000;
+  const dustCount = isCompact ? 240 : 1200;
 
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !isCompact,
       alpha: true,
       powerPreference: 'high-performance',
     });
@@ -899,7 +1026,7 @@ export function mountOrbitalStage(
   }
 
   const webglVersion: 'WEBGL2' | 'WEBGL1' = renderer.capabilities.isWebGL2 ? 'WEBGL2' : 'WEBGL1';
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, isCompact ? 1.5 : 2);
   renderer.setPixelRatio(dpr);
   renderer.setClearColor(0x000000, 0);
 
@@ -942,16 +1069,25 @@ export function mountOrbitalStage(
   const wireMesh = new THREE.LineSegments(wireGeom, wireMat);
   root.add(wireMesh);
 
-  // 2. Primary Morphing Particle Cloud
-  const formations = generateFormations(particleCount, heroShape);
+  // 2. Primary Morphing Particle Cloud (build only 'orbital' at mount; remaining shapes build lazily on demand or idle)
+  const formations: Partial<Record<MorphTarget, Float32Array>> = {};
+  const getFormation = (key: MorphTarget): Float32Array => {
+    let buf = formations[key];
+    if (!buf) {
+      buf = buildFormation(key, particleCount, heroShape);
+      formations[key] = buf;
+    }
+    return buf;
+  };
+  const initialOrbital = getFormation('orbital');
   const seeds = new Float32Array(particleCount);
   for (let i = 0; i < particleCount; i++) {
     seeds[i] = (i * 0.7548776662) % 1;
   }
 
   const pointsGeo = new THREE.BufferGeometry();
-  const posAttr = new THREE.BufferAttribute(new Float32Array(formations.orbital), 3);
-  const targetAttr = new THREE.BufferAttribute(new Float32Array(formations.orbital), 3);
+  const posAttr = new THREE.BufferAttribute(new Float32Array(initialOrbital), 3);
+  const targetAttr = new THREE.BufferAttribute(new Float32Array(initialOrbital), 3);
   pointsGeo.setAttribute('position', posAttr);
   pointsGeo.setAttribute('aTarget', targetAttr);
   pointsGeo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
@@ -1172,10 +1308,49 @@ export function mountOrbitalStage(
   container.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointerup', onPointerUp);
 
+  // Pre-warm remaining morph shapes one per idle slice so scrolling never stalls the main thread
+  const prewarmQueue: MorphTarget[] = [
+    'globe',
+    'cover-studio',
+    'clips',
+    'planets',
+    'web-craft',
+    'cube',
+    'experience',
+    'monolith',
+    'ring',
+  ];
+  let prewarmTimer: number | null = null;
+  let prewarmIdleId: number | null = null;
+  const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+  const cancelRic = (window as unknown as { cancelIdleCallback?: (n: number) => void }).cancelIdleCallback;
+
+  const scheduleNextPrewarm = (delayMs: number) => {
+    if (destroyed || prewarmQueue.length === 0) return;
+    prewarmTimer = window.setTimeout(() => {
+      prewarmTimer = null;
+      if (destroyed || prewarmQueue.length === 0) return;
+      const runOne = () => {
+        prewarmIdleId = null;
+        if (destroyed) return;
+        const nextKey = prewarmQueue.shift();
+        if (nextKey && !formations[nextKey]) {
+          formations[nextKey] = buildFormation(nextKey, particleCount, heroShape);
+        }
+        if (prewarmQueue.length > 0) scheduleNextPrewarm(260);
+      };
+      if (ric) {
+        prewarmIdleId = ric(runOne, { timeout: 1200 });
+      } else {
+        runOne();
+      }
+    }, delayMs);
+  };
+
   const setScrollMorph = (from: MorphTarget, to: MorphTarget, mix: number, lightMix: number) => {
     if (experienceMode) return;
-    const fromBuf = formations[from];
-    const toBuf = formations[to];
+    const fromBuf = getFormation(from);
+    const toBuf = getFormation(to);
     if (!fromBuf || !toBuf) return;
 
     const clampedMix = Math.max(0, Math.min(1, mix));
@@ -1221,7 +1396,7 @@ export function mountOrbitalStage(
   const setMorphTarget = (next: MorphTarget, instant = false) => {
     scrollMorphActive = false;
     if (next === currentTarget && !instant) return;
-    const nextBuf = formations[next];
+    const nextBuf = getFormation(next);
     if (!nextBuf) return;
 
     const posArr = posAttr.array as Float32Array;
@@ -1424,9 +1599,10 @@ export function mountOrbitalStage(
     const lockedSpin =
       currentTarget === 'contact' ||
       currentTarget === 'ring' ||
+      currentTarget === 'clips' ||
       (!experienceMode && currentTarget === 'orbital' && heroDef.lockSpin);
     if (lockedSpin) {
-      // Wrap spinAccum to shortest angle toward 0 so ALEXSANDER & Portal Ring ALWAYS face front!
+      // Wrap spinAccum to shortest angle toward 0 so front-facing sculptures never flip edge-on
       const twoPi = Math.PI * 2;
       spinAccum = ((spinAccum + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
       spinAccum *= Math.pow(0.03, dt);
@@ -1435,13 +1611,16 @@ export function mountOrbitalStage(
       spinAccum += dt * (smoothSpin + Math.abs(scrollVelSmooth) * 0.22);
     }
 
+    // Gentle 3/4 viewing sway for clips so the 9:16 prism always reads crisply
+    const swayY = currentTarget === 'clips' ? Math.sin(sharedUniforms.uTime.value * 0.38) * 0.26 : 0;
+
     smoothBaseX += (cfg.baseRotX - smoothBaseX) * lerpSlow;
     smoothBaseY += (cfg.baseRotY - smoothBaseY) * lerpSlow;
     smoothBaseZ += (cfg.baseRotZ - smoothBaseZ) * lerpSlow;
 
     const ptrInfluenceRot = currentTarget === 'contact' && !experienceMode ? 0.11 : 0.23;
-    root.rotation.y = smoothBaseY + spinAccum + smoothPointerX * ptrInfluenceRot + userRotY;
-    root.rotation.x = smoothBaseX + smoothPointerY * (ptrInfluenceRot * 0.78) + scrollVelSmooth * 0.12 + userRotX;
+    root.rotation.y = smoothBaseY + spinAccum + swayY + smoothPointerX * ptrInfluenceRot + userRotY;
+    root.rotation.x = smoothBaseX + smoothPointerY * (ptrInfluenceRot * 0.78) + scrollVelSmooth * 0.02 + userRotX;
     root.rotation.z = smoothBaseZ;
 
     smoothScale += (cfg.scale - smoothScale) * lerpSlow;
@@ -1492,6 +1671,7 @@ export function mountOrbitalStage(
   } else {
     startLoop();
   }
+  scheduleNextPrewarm(1800);
 
   return {
     setMorphTarget,
@@ -1504,6 +1684,8 @@ export function mountOrbitalStage(
     triggerShockwave,
     destroy: () => {
       destroyed = true;
+      if (prewarmTimer !== null) window.clearTimeout(prewarmTimer);
+      if (prewarmIdleId !== null) cancelRic?.(prewarmIdleId);
       stopLoop();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       resizeObserver.disconnect();
