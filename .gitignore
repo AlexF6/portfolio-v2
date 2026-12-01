@@ -29,3 +29,8 @@ pnpm-debug.log*
 .impeccable/questions/
 .impeccable/config.local.json
 
+# internal working notes (kept locally, not published)
+docs/
+PRODUCT.md
+DESIGN.md
+.impeccable/
