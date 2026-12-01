@@ -1,5 +1,5 @@
 ---
-import { Image, getImage } from 'astro:assets';
+import { Image } from 'astro:assets';
 import { COVER_STUDIO } from '../data/portfolio';
 import { getContent, localizedPath, type Locale } from '../data/i18n';
 
@@ -16,12 +16,65 @@ const t = getContent(locale);
 const coverHref = localizedPath('/projects/cover-studio', locale);
 const clipsHref = localizedPath('/projects/clips', locale);
 
-const optSpot = await getImage({ src: spotAiImg, format: 'webp', width: 720 });
-const optNana = await getImage({ src: nanaImg, format: 'webp', width: 720 });
-
 const spotProject = t.webCraft.projects[0];
 const nanaProject = t.webCraft.projects[1];
 const isEs = locale === 'es';
+
+const arcProjects = [
+  {
+    num: '01',
+    title: spotProject.title,
+    subtitle: spotProject.subtitle,
+    description: spotProject.description,
+    stack: spotProject.stack,
+    liveUrl: spotProject.liveUrl,
+    repoUrl: spotProject.repoUrl,
+    domain: 'ux-design-peach.vercel.app',
+    img: spotAiImg,
+    alt: 'SPOT-AI generative AI showcase interface',
+  },
+  {
+    num: '02',
+    title: nanaProject.title,
+    subtitle: nanaProject.subtitle,
+    description: nanaProject.description,
+    stack: nanaProject.stack,
+    liveUrl: nanaProject.liveUrl,
+    repoUrl: nanaProject.repoUrl,
+    domain: 'nana-makeup.vercel.app',
+    img: nanaImg,
+    alt: 'NANA Beauty editorial makeup storefront',
+  },
+  {
+    num: '03',
+    title: 'Cover Studio Web',
+    subtitle: isEs ? 'Estudio web de práctica con AudioWorklet' : 'Audio-Reactive Web Practice Studio',
+    description: isEs
+      ? 'Interfaz web de análisis armónico, mezclador interactivo de stems y seguimiento en vivo construida con React y Web Audio.'
+      : 'Browser-based harmonic analysis, live stem practice mixer, and real-time audio visualization crafted with React and Web Audio.',
+    stack: ['React', 'TypeScript', 'Web Audio'],
+    liveUrl: COVER_STUDIO.liveUrl,
+    repoUrl: COVER_STUDIO.repoUrl,
+    domain: 'cover-studio-xi.vercel.app',
+    img: coverLiveImg,
+    alt: 'Cover Studio live web interface',
+  },
+];
+
+// Duplicate once (6 cards in circular loop) so both left & right curved flanks are always populated seamlessly
+const arcDeck = [...arcProjects, ...arcProjects];
+const arcMetaJson = JSON.stringify(
+  arcProjects.map(({ num, title, subtitle, description, stack, liveUrl, repoUrl, domain }) => ({
+    num,
+    title,
+    subtitle,
+    description,
+    stack,
+    liveUrl,
+    repoUrl,
+    domain,
+  }))
+);
 ---
 
 <section
@@ -88,6 +141,9 @@ const isEs = locale === 'es';
             <Image
               src={coverLiveImg}
               alt="Cover Studio web interface displaying analyzed guitar track expo.mp3 at 80.7 BPM in Fm"
+              widths={[420, 640, 960, 1280]}
+              sizes="(max-width: 1024px) 100vw, 56vw"
+              quality={80}
               class="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
               loading="lazy"
               decoding="async"
@@ -269,115 +325,191 @@ const isEs = locale === 'es';
     </article>
 
     <!-- ===================================================================
-         SUPPORTING WEB CRAFT INDEX (Split-Stage Dedicated Browser Showcase)
+         SUPPORTING WEB CRAFT INDEX (3D Concave Swell Arc Carousel)
          =================================================================== -->
     <div id="web-craft" data-reveal class="mt-28 pt-12 border-t border-[var(--border-hairline)]">
-      <div class="flex flex-wrap items-baseline justify-between gap-4 mb-10">
-        <h3 class="text-lg sm:text-xl font-semibold text-[var(--ink-bone)]">
-          {isEs ? 'Interfaces web y dirección visual' : 'Web interfaces & visual craft'}
-        </h3>
-        <span class="text-xs text-[var(--ink-muted)]">
-          {isEs ? 'Selecciona o pasa el cursor para cambiar la vista' : 'Hover or select a build to switch preview'}
+      <div class="flex flex-wrap items-baseline justify-between gap-4 mb-8">
+        <div>
+          <h3 class="text-lg sm:text-xl font-semibold text-[var(--ink-bone)]">
+            {isEs ? 'Interfaces web y dirección visual' : 'Web interfaces & visual craft'}
+          </h3>
+          <p class="mt-1 text-xs sm:text-sm text-[var(--ink-silver)]">
+            {isEs ? 'Carrusel curvo 3D — arrastra, haz clic en las tarjetas laterales o usa las flechas.' : '3D curved showcase — drag, click a side build, or use arrow keys.'}
+          </p>
+        </div>
+        <span id="wc-arc-counter" class="font-mono-hud text-xs text-[var(--accent-amber)]">
+          01 / 0{arcProjects.length}
         </span>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-        <!-- Left 6 Cols: Selectable Editorial Rows (Zero text ever covered) -->
-        <div class="lg:col-span-6 border-t border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)]">
-          {
-            [
-              { num: '01', project: spotProject, domain: 'ux-design-peach.vercel.app' },
-              { num: '02', project: nanaProject, domain: 'nana-makeup.vercel.app' },
-            ].map(({ num, project, domain }, idx) => (
-              <article
-                data-wc-item={idx}
-                data-wc-active={idx === 0 ? 'true' : 'false'}
-                data-wc-domain={domain}
-                data-wc-href={project.liveUrl}
-                class="wc-stage-row relative py-8 lg:py-9 pl-5 cursor-pointer"
+      <!-- Curved 3D Swell Arc Stage -->
+      <div
+        id="wc-arc-root"
+        tabindex="0"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={isEs ? 'Carrusel de interfaces web' : 'Web interfaces carousel'}
+        data-arc-meta={arcMetaJson}
+        class="relative rounded-3xl border border-[var(--border-hairline)] bg-[#06090f]/95 overflow-hidden select-none focus-visible:outline-2 focus-visible:outline-[var(--accent-amber)]"
+      >
+        <!-- Subtle studio top glow -->
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0"
+          style="background: radial-gradient(58% 65% at 50% 45%, rgba(233, 180, 76, 0.075), rgba(8, 11, 16, 0.25) 60%, rgba(5, 7, 11, 0.92) 100%);"
+        ></div>
+
+        <!-- 3D Concave Arc Viewport + Floating Controls -->
+        <div class="relative">
+          <div
+            id="wc-arc-stage"
+            class="wc-arc-stage h-[300px] sm:h-[390px] lg:h-[455px] cursor-grab active:cursor-grabbing"
+          >
+            <div id="wc-arc-track" class="wc-arc-track">
+              {
+                arcDeck.map((proj, deckIdx) => {
+                  const projIdx = deckIdx % arcProjects.length;
+                  return (
+                    <figure
+                      data-arc-card={deckIdx}
+                      data-proj-idx={projIdx}
+                      data-active={deckIdx === 0 ? 'true' : 'false'}
+                      class="wc-arc-card m-0 w-[min(76vw,430px)] sm:w-[460px] lg:w-[540px] aspect-[16/10]"
+                    >
+                      <Image
+                        src={proj.img}
+                        widths={[480, 720, 960]}
+                        sizes="(max-width: 640px) 76vw, (max-width: 1024px) 460px, 540px"
+                        quality={80}
+                        alt={proj.alt}
+                        loading="lazy"
+                        decoding="async"
+                        draggable="false"
+                        class="w-full h-full object-cover object-top"
+                      />
+                    </figure>
+                  );
+                })
+              }
+            </div>
+          </div>
+
+          <!-- Floating Bottom Controls (Prev/Next left · Pause/Play right like Swell Arc) -->
+          <div class="pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-5 px-4 sm:px-6 flex items-center justify-between z-20">
+            <div class="pointer-events-auto flex items-center gap-2">
+              <button
+                id="wc-arc-prev"
+                type="button"
+                aria-label={isEs ? 'Proyecto anterior' : 'Previous build'}
+                class="wc-arc-ctrl cursor-pointer"
               >
-                <span aria-hidden="true" class="wc-row-bar absolute left-0 top-6 bottom-6 w-[2px] rounded-full bg-[var(--border-hairline)]" />
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M10 3.5L5.5 8 10 12.5" />
+                </svg>
+              </button>
+              <button
+                id="wc-arc-next"
+                type="button"
+                aria-label={isEs ? 'Siguiente proyecto' : 'Next build'}
+                class="wc-arc-ctrl cursor-pointer"
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M6 3.5L10.5 8 6 12.5" />
+                </svg>
+              </button>
+            </div>
 
-                <div class="flex items-center justify-between gap-3 text-xs">
-                  <span class="font-mono-hud text-[var(--accent-amber)]">{num} · {project.subtitle}</span>
-                  <span class="font-mono-hud text-[0.7rem] text-[var(--ink-muted)] hidden sm:inline">
-                    {project.stack.slice(0, 3).join(' · ')}
-                  </span>
-                </div>
-
-                <h4 class="wc-row-title mt-2.5 type-monumental text-[clamp(2rem,4vw,3.3rem)] text-[var(--ink-bone)]">
-                  {project.title}
-                </h4>
-
-                <p class="mt-3 max-w-[48ch] text-sm leading-relaxed text-[var(--ink-silver)]">
-                  {project.description}
-                </p>
-
-                <div class="mt-4 flex flex-wrap items-center gap-5 text-xs sm:text-sm">
-                  <a
-                    href={project.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-cursor-label={isEs ? 'Visitar' : 'Visit'}
-                    class="text-[var(--accent-amber)] hover:underline font-medium"
-                  >
-                    {t.webCraft.liveDemo} ↗
-                  </a>
-                  <a
-                    href={project.repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
-                  >
-                    {t.webCraft.githubSource} ↗
-                  </a>
-                </div>
-              </article>
-            ))
-          }
+            <button
+              id="wc-arc-toggle"
+              type="button"
+              aria-pressed="false"
+              aria-label={isEs ? 'Pausar carrusel' : 'Pause carousel'}
+              data-label-pause={isEs ? 'Pausar carrusel' : 'Pause carousel'}
+              data-label-play={isEs ? 'Reanudar carrusel' : 'Play carousel'}
+              class="pointer-events-auto wc-arc-ctrl cursor-pointer"
+            >
+              <svg id="wc-arc-icon-pause" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <rect x="4" y="3" width="2.8" height="10" rx="1" />
+                <rect x="9.2" y="3" width="2.8" height="10" rx="1" />
+              </svg>
+              <svg id="wc-arc-icon-play" class="hidden" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M4.5 3.2l8.2 4.8-8.2 4.8V3.2z" />
+              </svg>
+            </button>
+          </div>
         </div>
 
-        <!-- Right 6 Cols: Permanent Dedicated 16:10 Live Browser Showcase Stage -->
-        <div class="lg:col-span-6" data-tilt-plate>
-          <a
-            id="wc-stage-link"
-            href={spotProject.liveUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-cursor-label={isEs ? 'Abrir sitio' : 'Open site'}
-            class="group block rounded-2xl overflow-hidden border border-[var(--border-hairline)] hover:border-[var(--accent-amber)] transition-colors bg-[var(--bg-stage)]"
-          >
-            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-subtle)] text-xs text-[var(--ink-silver)]">
-              <span class="inline-flex items-center gap-2 font-mono-hud text-[0.72rem]">
-                <span class="w-2 h-2 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
-                <span id="wc-stage-domain">ux-design-peach.vercel.app</span>
+        <!-- Synchronized Bottom Editorial Spec Bar -->
+        <div class="relative z-10 border-t border-[var(--border-subtle)] bg-[#080c13]/95 px-5 sm:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-7">
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <span id="wc-arc-subtitle" class="font-mono-hud text-[var(--accent-amber)]">
+                {arcProjects[0].num} · {arcProjects[0].subtitle}
               </span>
-              <span class="text-[var(--accent-amber)] group-hover:underline">
-                {t.webCraft.liveDemo} ↗
+              <span class="text-[var(--ink-muted)]" aria-hidden="true">·</span>
+              <span class="inline-flex items-center gap-1.5 font-mono-hud text-[0.72rem] text-[var(--ink-silver)]">
+                <span class="w-1.5 h-1.5 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+                <span id="wc-arc-domain">{arcProjects[0].domain}</span>
               </span>
             </div>
 
-            <div class="relative aspect-[16/10] bg-[#06090e] overflow-hidden">
-              <img
-                data-wc-slide="0"
-                data-active="true"
-                src={optSpot.src}
-                alt="SPOT-AI generative AI showcase interface"
-                loading="lazy"
-                decoding="async"
-                class="wc-stage-img absolute inset-0 w-full h-full object-cover object-top"
-              />
-              <img
-                data-wc-slide="1"
-                data-active="false"
-                src={optNana.src}
-                alt="NANA Beauty editorial makeup storefront"
-                loading="lazy"
-                decoding="async"
-                class="wc-stage-img absolute inset-0 w-full h-full object-cover object-top"
-              />
+            <h4 id="wc-arc-title" class="mt-2 type-monumental text-3xl sm:text-4xl text-[var(--ink-bone)]">
+              {arcProjects[0].title}
+            </h4>
+
+            <p id="wc-arc-desc" class="mt-2 max-w-[58ch] text-sm leading-relaxed text-[var(--ink-silver)]">
+              {arcProjects[0].description}
+            </p>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-col lg:items-end gap-4">
+            <div id="wc-arc-stack" class="flex flex-wrap lg:justify-end gap-1.5">
+              {
+                arcProjects[0].stack.map((tech) => (
+                  <span class="px-2.5 py-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-stage)] font-mono-hud text-[0.7rem] text-[var(--ink-silver)]">
+                    {tech}
+                  </span>
+                ))
+              }
             </div>
-          </a>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <a
+                id="wc-arc-live"
+                href={arcProjects[0].liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-cursor-label={isEs ? 'Visitar' : 'Visit'}
+                class="pill-bone px-5 py-2.5 text-xs sm:text-sm"
+              >
+                {t.webCraft.liveDemo} ↗
+              </a>
+              <a
+                id="wc-arc-repo"
+                href={arcProjects[0].repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="pill-ghost px-4 py-2.5 text-xs sm:text-sm"
+              >
+                {t.webCraft.githubSource} ↗
+              </a>
+            </div>
+
+            <div role="tablist" aria-label={isEs ? 'Seleccionar proyecto' : 'Select project'} class="flex items-center gap-2 pt-1">
+              {
+                arcProjects.map((p, idx) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    data-arc-dot={idx}
+                    aria-selected={idx === 0 ? 'true' : 'false'}
+                    aria-label={`${p.num} ${p.title}`}
+                    class="wc-arc-dot cursor-pointer"
+                  />
+                ))
+              }
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -385,7 +517,24 @@ const isEs = locale === 'es';
 </section>
 
 <script>
+  let cleanupSelectedWork: (() => void) | null = null;
+
+  interface ArcMeta {
+    num: string;
+    title: string;
+    subtitle: string;
+    description: string;
+    stack: string[];
+    liveUrl: string;
+    repoUrl: string;
+    domain: string;
+  }
+
   const initSelectedWork = () => {
+    cleanupSelectedWork?.();
+    cleanupSelectedWork = null;
+    const cleanups: (() => void)[] = [];
+
     // Cover Studio mode tabs
     const modeBtns = document.querySelectorAll<HTMLButtonElement>('[data-cs-mode-btn]');
     const summaryOut = document.getElementById('cs-mode-summary-out');
@@ -393,9 +542,7 @@ const isEs = locale === 'es';
     const panelEl = document.getElementById('cs-mode-detail-panel');
 
     modeBtns.forEach((btn) => {
-      if (btn.dataset.bound === 'true') return;
-      btn.dataset.bound = 'true';
-      btn.addEventListener('click', () => {
+      const onClick = () => {
         modeBtns.forEach((b) => b.setAttribute('aria-selected', 'false'));
         btn.setAttribute('aria-selected', 'true');
         const summary = btn.getAttribute('data-cs-summary');
@@ -403,47 +550,328 @@ const isEs = locale === 'es';
         if (summaryOut && summary) summaryOut.textContent = summary;
         if (metricOut && metric) metricOut.textContent = metric;
         if (panelEl) panelEl.setAttribute('aria-labelledby', btn.id);
-      });
+      };
+      btn.addEventListener('click', onClick);
+      cleanups.push(() => btn.removeEventListener('click', onClick));
     });
 
-    // Dedicated Split-Stage Showcase switcher for Web Craft
-    const wcRows = Array.from(document.querySelectorAll<HTMLElement>('[data-wc-item]'));
-    const wcSlides = Array.from(document.querySelectorAll<HTMLElement>('[data-wc-slide]'));
-    const wcDomain = document.getElementById('wc-stage-domain');
-    const wcLink = document.getElementById('wc-stage-link') as HTMLAnchorElement | null;
+    // 3D Concave Swell Arc Carousel for Web Craft
+    const root = document.getElementById('wc-arc-root');
+    const stage = document.getElementById('wc-arc-stage');
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-arc-card]'));
+    const dots = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-arc-dot]'));
+    const prevBtn = document.getElementById('wc-arc-prev');
+    const nextBtn = document.getElementById('wc-arc-next');
+    const toggleBtn = document.getElementById('wc-arc-toggle');
+    const iconPause = document.getElementById('wc-arc-icon-pause');
+    const iconPlay = document.getElementById('wc-arc-icon-play');
 
-    if (wcRows.length > 0 && wcSlides.length > 0) {
-      const activateSlide = (idx: string) => {
-        wcRows.forEach((r) => {
-          const isMatch = r.getAttribute('data-wc-item') === idx;
-          r.setAttribute('data-wc-active', String(isMatch));
-          if (isMatch) {
-            const dom = r.getAttribute('data-wc-domain');
-            const href = r.getAttribute('data-wc-href');
-            if (wcDomain && dom) wcDomain.textContent = dom;
-            if (wcLink && href) wcLink.href = href;
-          }
-        });
-        wcSlides.forEach((img) => {
-          img.setAttribute('data-active', String(img.getAttribute('data-wc-slide') === idx));
+    const counterEl = document.getElementById('wc-arc-counter');
+    const subtitleEl = document.getElementById('wc-arc-subtitle');
+    const domainEl = document.getElementById('wc-arc-domain');
+    const titleEl = document.getElementById('wc-arc-title');
+    const descEl = document.getElementById('wc-arc-desc');
+    const stackEl = document.getElementById('wc-arc-stack');
+    const liveEl = document.getElementById('wc-arc-live') as HTMLAnchorElement | null;
+    const repoEl = document.getElementById('wc-arc-repo') as HTMLAnchorElement | null;
+
+    if (root && stage && cards.length > 0) {
+      let meta: ArcMeta[] = [];
+      try {
+        meta = JSON.parse(root.getAttribute('data-arc-meta') || '[]');
+      } catch {
+        meta = [];
+      }
+
+      const N = cards.length;
+      const M = Math.max(1, meta.length);
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let pos = 0;
+      let targetPos = 0;
+      let activeMetaIdx = -1;
+      let paused = reducedMotion;
+      let hovered = false;
+      let dragging = false;
+      let dragStartX = 0;
+      let dragStartPos = 0;
+      let didDrag = false;
+      let inViewport = false;
+      let rafId = 0;
+      let lastNow = performance.now();
+      let autoAdvanceAccum = 0;
+      let cardWidth = cards[0].offsetWidth || 520;
+
+      const wrapDelta = (idx: number, center: number) => {
+        let d = (idx - center) % N;
+        if (d > N / 2) d -= N;
+        if (d < -N / 2) d += N;
+        return d;
+      };
+
+      const syncMeta = (projIdx: number) => {
+        const idx = ((projIdx % M) + M) % M;
+        if (idx === activeMetaIdx || !meta[idx]) return;
+        activeMetaIdx = idx;
+        const item = meta[idx];
+        if (counterEl) counterEl.textContent = `${item.num} / 0${M}`;
+        if (subtitleEl) subtitleEl.textContent = `${item.num} · ${item.subtitle}`;
+        if (domainEl) domainEl.textContent = item.domain;
+        if (titleEl) titleEl.textContent = item.title;
+        if (descEl) descEl.textContent = item.description;
+        if (liveEl) liveEl.href = item.liveUrl;
+        if (repoEl) repoEl.href = item.repoUrl;
+        if (stackEl) {
+          stackEl.innerHTML = item.stack
+            .map(
+              (tech) =>
+                `<span class="px-2.5 py-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-stage)] font-mono-hud text-[0.7rem] text-[var(--ink-silver)]">${tech}</span>`
+            )
+            .join('');
+        }
+        dots.forEach((dot, i) => {
+          dot.setAttribute('aria-selected', String(i === idx));
         });
       };
 
-      wcRows.forEach((row) => {
-        if (row.dataset.wcBound === 'true') return;
-        row.dataset.wcBound = 'true';
-        const idx = row.getAttribute('data-wc-item') || '0';
-        row.addEventListener('pointerenter', (e) => {
-          if (e.pointerType !== 'touch') activateSlide(idx);
-        });
-        row.addEventListener('click', () => activateSlide(idx));
-        row.addEventListener('focusin', () => activateSlide(idx));
+      const layoutCards = () => {
+        const gap = Math.max(24, Math.round(cardWidth * 0.08));
+        const arcStep = cardWidth + gap;
+        let closestProj = 0;
+        let closestDist = Infinity;
+
+        for (let i = 0; i < N; i++) {
+          const card = cards[i];
+          const d = wrapDelta(i, pos);
+          const absD = Math.abs(d);
+
+          if (absD < closestDist) {
+            closestDist = absD;
+            closestProj = Number(card.getAttribute('data-proj-idx') || '0');
+          }
+
+          // Concave cylindrical Swell Arc geometry:
+          // Flanking cards angle INWARD toward the viewer (+Z at outer edges, ±27deg Y-rotation)
+          const angleRad = d * 0.52;
+          const tx = Math.sin(angleRad) * (arcStep * 1.92);
+          const tz = (1 - Math.cos(angleRad)) * 225;
+          const rotY = -d * 27;
+          const sc = 1 - Math.min(0.13, absD * 0.055);
+          const op = absD > 2.25 ? 0 : Math.max(0, 1 - Math.max(0, absD - 1.25) * 1.15);
+
+          card.style.transform = `translate3d(-50%, -50%, 0) translate3d(${tx.toFixed(1)}px, 0px, ${tz.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+          card.style.opacity = op.toFixed(3);
+          card.style.zIndex = String(Math.round(40 - absD * 10));
+          card.style.pointerEvents = op > 0.15 ? 'auto' : 'none';
+          const isCenter = absD < 0.34;
+          card.setAttribute('data-active', String(isCenter));
+          card.style.cursor = isCenter ? 'grab' : 'pointer';
+        }
+
+        syncMeta(closestProj);
+      };
+
+      const syncPauseUi = () => {
+        if (!toggleBtn) return;
+        toggleBtn.setAttribute('aria-pressed', String(paused));
+        const lbl = paused
+          ? toggleBtn.getAttribute('data-label-play') || 'Play'
+          : toggleBtn.getAttribute('data-label-pause') || 'Pause';
+        toggleBtn.setAttribute('aria-label', lbl);
+        toggleBtn.title = lbl;
+        iconPause?.classList.toggle('hidden', paused);
+        iconPlay?.classList.toggle('hidden', !paused);
+      };
+
+      const stepBy = (delta: number) => {
+        targetPos = Math.round(targetPos) + delta;
+        autoAdvanceAccum = 0;
+        startLoop();
+      };
+
+      const jumpToProj = (projIdx: number) => {
+        const curMod = ((Math.round(targetPos) % M) + M) % M;
+        let diff = projIdx - curMod;
+        if (diff > M / 2) diff -= M;
+        if (diff < -M / 2) diff += M;
+        targetPos = Math.round(targetPos) + diff;
+        autoAdvanceAccum = 0;
+        startLoop();
+      };
+
+      const tick = (now: number) => {
+        rafId = 0;
+        const dt = Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000));
+        lastNow = now;
+
+        if (!dragging) {
+          if (!paused && !hovered && inViewport) {
+            autoAdvanceAccum += dt;
+            if (autoAdvanceAccum >= 4.4) {
+              autoAdvanceAccum = 0;
+              targetPos = Math.round(targetPos) + 1;
+            }
+          }
+          const ease = 1 - Math.exp(-dt * 7.8);
+          pos += (targetPos - pos) * ease;
+        }
+
+        layoutCards();
+
+        const settled = Math.abs(targetPos - pos) < 0.0008;
+        if (settled && !dragging) {
+          pos = targetPos;
+          layoutCards();
+        }
+
+        if (dragging || !settled || (!paused && !hovered && inViewport)) {
+          rafId = requestAnimationFrame(tick);
+        }
+      };
+
+      const startLoop = () => {
+        if (!rafId) {
+          lastNow = performance.now();
+          rafId = requestAnimationFrame(tick);
+        }
+      };
+
+      const onResize = () => {
+        cardWidth = cards[0].offsetWidth || 520;
+        layoutCards();
+      };
+
+      const onPrev = () => stepBy(-1);
+      const onNext = () => stepBy(1);
+      const onTogglePause = () => {
+        paused = !paused;
+        autoAdvanceAccum = 0;
+        syncPauseUi();
+        if (!paused) startLoop();
+      };
+
+      const onPointerDown = (e: PointerEvent) => {
+        if (e.button !== 0) return;
+        dragging = true;
+        didDrag = false;
+        dragStartX = e.clientX;
+        dragStartPos = pos;
+        stage.setPointerCapture(e.pointerId);
+        startLoop();
+      };
+
+      const onPointerMove = (e: PointerEvent) => {
+        if (!dragging) return;
+        const dx = e.clientX - dragStartX;
+        if (Math.abs(dx) > 6) didDrag = true;
+        pos = dragStartPos - dx / Math.max(220, cardWidth * 0.72);
+        targetPos = pos;
+      };
+
+      const onPointerUp = (e: PointerEvent) => {
+        if (!dragging) return;
+        dragging = false;
+        try {
+          stage.releasePointerCapture(e.pointerId);
+        } catch {}
+        targetPos = Math.round(pos);
+        autoAdvanceAccum = 0;
+        startLoop();
+      };
+
+      const onEnter = () => {
+        hovered = true;
+      };
+      const onLeave = () => {
+        hovered = false;
+        if (!paused && inViewport) startLoop();
+      };
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepBy(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepBy(1);
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          onTogglePause();
+        }
+      };
+
+      cards.forEach((card, i) => {
+        const onCardClick = () => {
+          if (didDrag) return;
+          const d = wrapDelta(i, pos);
+          if (Math.abs(d) >= 0.34) {
+            targetPos = Math.round(pos + d);
+            autoAdvanceAccum = 0;
+            startLoop();
+          }
+        };
+        card.addEventListener('click', onCardClick);
+        cleanups.push(() => card.removeEventListener('click', onCardClick));
+      });
+
+      dots.forEach((dot, idx) => {
+        const onDotClick = () => jumpToProj(idx);
+        dot.addEventListener('click', onDotClick);
+        cleanups.push(() => dot.removeEventListener('click', onDotClick));
+      });
+
+      const io = new IntersectionObserver(
+        (entries) => {
+          inViewport = Boolean(entries[0]?.isIntersecting);
+          if (inViewport && !paused) startLoop();
+        },
+        { threshold: 0.1 }
+      );
+      io.observe(root);
+
+      prevBtn?.addEventListener('click', onPrev);
+      nextBtn?.addEventListener('click', onNext);
+      toggleBtn?.addEventListener('click', onTogglePause);
+      stage.addEventListener('pointerdown', onPointerDown);
+      stage.addEventListener('pointermove', onPointerMove);
+      stage.addEventListener('pointerup', onPointerUp);
+      stage.addEventListener('pointercancel', onPointerUp);
+      root.addEventListener('pointerenter', onEnter);
+      root.addEventListener('pointerleave', onLeave);
+      root.addEventListener('keydown', onKeyDown);
+      window.addEventListener('resize', onResize, { passive: true });
+
+      syncPauseUi();
+      layoutCards();
+
+      cleanups.push(() => {
+        if (rafId) cancelAnimationFrame(rafId);
+        io.disconnect();
+        prevBtn?.removeEventListener('click', onPrev);
+        nextBtn?.removeEventListener('click', onNext);
+        toggleBtn?.removeEventListener('click', onTogglePause);
+        stage.removeEventListener('pointerdown', onPointerDown);
+        stage.removeEventListener('pointermove', onPointerMove);
+        stage.removeEventListener('pointerup', onPointerUp);
+        stage.removeEventListener('pointercancel', onPointerUp);
+        root.removeEventListener('pointerenter', onEnter);
+        root.removeEventListener('pointerleave', onLeave);
+        root.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('resize', onResize);
       });
     }
+
+    cleanupSelectedWork = () => {
+      cleanups.forEach((fn) => fn());
+    };
   };
 
   if (document.readyState !== 'loading') {
     initSelectedWork();
   }
   document.addEventListener('astro:page-load', initSelectedWork);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupSelectedWork?.();
+    cleanupSelectedWork = null;
+  });
 </script>
