@@ -203,9 +203,9 @@ const SHARED_DEFORM_GLSL = `
   ) {
     vec3 pos = basePos;
 
-    // Multi-frequency organic breathing
-    float breath = sin(time * 0.9 + basePos.x * 1.15 + basePos.y * 0.9) * 0.055;
-    float curl = cos(time * 0.65 + basePos.z * 1.4 - basePos.x * 0.8) * 0.032;
+    // Ultra-calm, slow organic breathing
+    float breath = sin(time * 0.28 + basePos.x * 1.15 + basePos.y * 0.9) * 0.032;
+    float curl = cos(time * 0.22 + basePos.z * 1.4 - basePos.x * 0.8) * 0.016;
     pos += normalize(basePos + vec3(0.0001)) * breath;
     pos.y += curl;
 
@@ -327,7 +327,7 @@ const POINT_VERTEX_SHADER = `
       blended += burstDir * uShockwave * (1.2 + aSeed * 2.1);
     }
 
-    float drift = sin(uTime * 1.2 + aSeed * 6.2831) * 0.032;
+    float drift = sin(uTime * 0.34 + aSeed * 6.2831) * 0.016;
     blended += normalize(blended + vec3(0.0001)) * drift;
 
     vec3 pos = computeFluidDeform(
@@ -1419,7 +1419,7 @@ export function mountOrbitalStage(
     velY *= velDecay;
     sharedUniforms.uPointerVel.value.set(velX, velY);
 
-    const spinGoal = experienceMode ? cfg.spinSpeed * 1.15 : cfg.spinSpeed;
+    const spinGoal = experienceMode ? cfg.spinSpeed * 0.52 : cfg.spinSpeed * 0.34;
     smoothSpin += (spinGoal - smoothSpin) * lerpSlow;
     const lockedSpin =
       currentTarget === 'contact' ||
