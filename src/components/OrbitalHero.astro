@@ -331,7 +331,7 @@ const isEs = locale === 'es';
           window.dispatchEvent(new Event('scroll'));
         }
 
-        requestAnimationFrame(() => {
+        void controller.ready.then(() => {
           if (!disposed) canvas.style.opacity = '1';
         });
         return controller;
@@ -343,19 +343,41 @@ const isEs = locale === 'es';
       }
     };
 
-    // Continuously feed real Web Audio FFT energy once WebGL stage is live
+    // Continuously feed real Web Audio FFT energy ONLY while audio is actually enabled
     let audioRaf = 0;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const pollAudio = () => {
+      if (!ambientAudio.isEnabled()) {
+        audioRaf = 0;
+        controller?.setAudioEnergy(0);
+        return;
+      }
       if (controller) {
-        const energy = ambientAudio.getEnergy();
-        controller.setAudioEnergy(energy);
+        controller.setAudioEnergy(ambientAudio.getEnergy());
       }
       audioRaf = requestAnimationFrame(pollAudio);
     };
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      audioRaf = requestAnimationFrame(pollAudio);
-      cleanups.push(() => cancelAnimationFrame(audioRaf));
-    }
+    const syncAudioLoop = () => {
+      if (reducedMotion) return;
+      if (ambientAudio.isEnabled()) {
+        if (!audioRaf) audioRaf = requestAnimationFrame(pollAudio);
+      } else {
+        if (audioRaf) {
+          cancelAnimationFrame(audioRaf);
+          audioRaf = 0;
+        }
+        controller?.setAudioEnergy(0);
+      }
+    };
+    const unsubAudioLoop = ambientAudio.subscribe(syncAudioLoop);
+    syncAudioLoop();
+    cleanups.push(() => {
+      unsubAudioLoop();
+      if (audioRaf) {
+        cancelAnimationFrame(audioRaf);
+        audioRaf = 0;
+      }
+    });
 
     // Keep WebGL stage container ready
     globalLayer.classList.remove('is-parked');
@@ -465,29 +487,18 @@ const isEs = locale === 'es';
       setMode('story', { initial: true });
     } else {
       setMode('site', { initial: true });
-      // Load Three.js dynamically on first interaction or idle after initial paint (keeps FCP/LCP/TBT razor-fast!)
-      const triggerStage = () => {
-        void ensureStageMounted();
-        window.removeEventListener('pointermove', triggerStage);
-        window.removeEventListener('wheel', triggerStage);
-        window.removeEventListener('touchstart', triggerStage);
-        window.removeEventListener('keydown', triggerStage);
-        window.removeEventListener('scroll', triggerStage);
-      };
-      window.addEventListener('pointermove', triggerStage, { passive: true, once: true });
-      window.addEventListener('wheel', triggerStage, { passive: true, once: true });
-      window.addEventListener('touchstart', triggerStage, { passive: true, once: true });
-      window.addEventListener('keydown', triggerStage, { passive: true, once: true });
-      window.addEventListener('scroll', triggerStage, { passive: true, once: true });
-      const idleDelay = window.innerWidth < 768 ? 3600 : 2400;
-      const idleTimer = window.setTimeout(triggerStage, idleDelay);
+      // Load Three.js immediately after first paint (double-rAF) so FCP/LCP stay instant
+      // AND the 3D hero fades in smoothly before the user starts scrolling (no scroll-time jank!)
+      let raf1 = 0;
+      let raf2 = 0;
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          void ensureStageMounted();
+        });
+      });
       cleanups.push(() => {
-        window.clearTimeout(idleTimer);
-        window.removeEventListener('pointermove', triggerStage);
-        window.removeEventListener('wheel', triggerStage);
-        window.removeEventListener('touchstart', triggerStage);
-        window.removeEventListener('keydown', triggerStage);
-        window.removeEventListener('scroll', triggerStage);
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
       });
     }
 

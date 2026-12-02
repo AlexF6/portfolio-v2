@@ -45,7 +45,7 @@ const isEs = locale === 'es';
          =================================================================== -->
     <div
       id="cap-particle-stage"
-      class="relative mt-10 py-6 sm:py-8 select-none cursor-default overflow-visible"
+      class="relative z-[2] mt-10 py-6 sm:py-8 select-none cursor-default overflow-visible"
     >
       <!-- Base Layer: Editorial Mixed-Weight Statement on Alabaster -->
       <h2
@@ -55,25 +55,25 @@ const isEs = locale === 'es';
         {
           isEs ? (
             <>
-              Gran parte de lo que construyo corre bajo el capó —{' '}
-              <strong class="font-bold">buffers de audio lock-free, pipelines locales en ONNX y Vulkan,</strong>{' '}
-              y <strong class="font-bold">sistemas full-stack</strong>. También diseño la interfaz, para que cada píxel se sienta natural.
+              Gran parte de lo que construyo vive entre{' '}
+              <strong class="font-bold">sistemas full-stack, agentes con MCP y skills,</strong>{' '}
+              e <strong class="font-bold">inferencia local en GPU con ONNX y Vulkan</strong>. También cuido la interfaz, para que todo se sienta natural.
             </>
           ) : (
             <>
-              Most of what I build runs quietly under the hood —{' '}
-              <strong class="font-bold">lock-free audio buffers, local ONNX and Vulkan pipelines,</strong>{' '}
-              and <strong class="font-bold">full-stack backends</strong>. I craft the interface too, so every pixel feels the way it should.
+              Most of what I build lives across{' '}
+              <strong class="font-bold">full-stack systems, custom MCP agents and skills,</strong>{' '}
+              and <strong class="font-bold">GPU-accelerated ONNX &amp; Vulkan pipelines</strong>. I craft the interface too, so every pixel feels right.
             </>
           )
         }
       </h2>
 
-      <!-- Oversized Bleed Canvas (144px vertical / 112px horizontal bleed so the 178px swarm NEVER clips) -->
+      <!-- Oversized Bleed Canvas (192px bleed on all sides > ~172px outer halo so the swarm NEVER clips) -->
       <canvas
         id="cap-particle-canvas"
         aria-hidden="true"
-        class="pointer-events-none absolute -top-36 -bottom-36 -left-28 -right-28 z-[2] w-[calc(100%+14rem)] h-[calc(100%+18rem)] block"
+        class="pointer-events-none absolute -top-48 -bottom-48 -left-48 -right-48 z-[2] w-[calc(100%+24rem)] h-[calc(100%+24rem)] block"
       ></canvas>
 
       <!-- Line-Matched Hidden Layer with Crisp White Ink (exact same typography metrics & top offset as <h2>) -->
@@ -89,15 +89,15 @@ const isEs = locale === 'es';
           {
             isEs ? (
               <>
-                Lo que realmente corre en tu máquina —{' '}
-                Rust cpal/rtrb sin bloqueos, 6 stems ONNX DirectML sin PyTorch,{' '}
-                y whisper.cpp a ~8× Vulkan. Modelos SHA-256 locales, cero APIs remotas.
+                Lo que realmente opera bajo el capó —{' '}
+                servidores MCP propios, automatización de testing con agentes, integración de LLMs,{' '}
+                ONNX DirectML / Vulkan en GPU y audio lock-free en Rust.
               </>
             ) : (
               <>
-                What actually executes on your machine —{' '}
-                Rust cpal/rtrb ring buffers, PyTorch-free 6-stem ONNX DirectML,{' '}
-                and whisper.cpp at ~8× Vulkan. SHA-256 locked models, zero cloud API keys.
+                What actually runs under the hood —{' '}
+                custom MCP servers, agentic test automation, production LLM workflows,{' '}
+                GPU-accelerated ONNX DirectML / Vulkan, and lock-free Rust audio.
               </>
             )
           }
@@ -106,7 +106,7 @@ const isEs = locale === 'es';
     </div>
 
     <!-- Modern Architectural 3x2 Capabilities Grid (Cursor-Spotlight + Brass Beam + Tactile Lift) -->
-    <div data-reveal class="mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    <div data-reveal class="relative z-[5] mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
       {
         t.about.capabilities.map((cap) => (
           <div data-spotlight class="cap-cell group relative rounded-2xl p-7 sm:p-8 cursor-default overflow-hidden">
@@ -158,7 +158,7 @@ const isEs = locale === 'es';
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isCompact = window.innerWidth < 768;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const MAX_R = 176;
+    const MAX_R = 138;
 
     const hash = (n: number) => {
       const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
@@ -503,11 +503,16 @@ const isEs = locale === 'es';
       }
     };
 
+    const clampTargetY = (rawY: number) => {
+      const margin = Math.min(34, stageH * 0.16);
+      return Math.max(margin, Math.min(stageH - margin, rawY));
+    };
+
     const onEnter = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || reducedMotion) return;
       refreshStageRect();
       targetX = e.clientX - stageLeft;
-      targetY = e.clientY - stageTop;
+      targetY = clampTargetY(e.clientY - stageTop);
       if (!initializedParticles || cloudAlpha < 0.05) {
         cx = targetX;
         cy = targetY;
@@ -521,11 +526,11 @@ const isEs = locale === 'es';
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || reducedMotion) return;
       targetX = e.clientX - stageLeft;
-      targetY = e.clientY - stageTop;
+      targetY = clampTargetY(e.clientY - stageTop);
       if (!active) {
         refreshStageRect();
         targetX = e.clientX - stageLeft;
-        targetY = e.clientY - stageTop;
+        targetY = clampTargetY(e.clientY - stageTop);
         if (!initializedParticles || cloudAlpha < 0.05) {
           cx = targetX;
           cy = targetY;

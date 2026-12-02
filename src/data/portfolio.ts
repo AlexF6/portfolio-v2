@@ -37,12 +37,12 @@ export interface StackDomain {
 export const PROFILE = {
   name: 'Alexsander González',
   shortName: 'ALEXSANDER GONZÁLEZ',
-  role: 'Full-Stack & Applied AI Engineer',
-  headline: 'I build AI tools that run on your machine.',
-  tagline: 'Real-time audio, video and local models. No API keys, no cloud.',
+  role: 'Full-Stack Software Engineer · Applied AI',
+  headline: 'Full-stack systems, AI agents, and GPU-accelerated tools.',
+  tagline: 'Web platforms, custom MCP servers, LLM workflows, and local ONNX/Vulkan pipelines built for real production.',
   resumeUrl: '/Alexsander-Gonzalez-CV.pdf',
   location: 'Medellín, Colombia · Remote',
-  availability: 'Available for Full-Stack, Product & Applied AI roles',
+  availability: 'Full-Stack @ PEDBOX',
   email: 'contact-portfolioxzx.economy604@aleeas.com',
   githubUrl: 'https://github.com/AlexF6',
   linkedinUrl: 'https://www.linkedin.com/in/alexsander-gonzález-farrayans-149a18267',
@@ -109,8 +109,8 @@ export const COVER_STUDIO = {
       label: 'INFERENCE',
       title: 'PyTorch-Free Local ONNX + Music DSP Sidecar',
       detail:
-        'Python ai-worker runs htdemucs_6s (ONNX, 258 MB) for guitar/no-guitar/vocal stem separation and Basic Pitch (ONNX) for polyphonic guitar & vocal transcription, accelerated on AMD RX 6600 via DirectML (~2 min CPU fallback). music_dsp.py computes Ellis DP beat tracking, tuning-aware chromagrams, and HMM/Viterbi chord detection (including power chords and 7ths).',
-      modules: ['htdemucs_6s ONNX', 'Basic Pitch ONNX', 'DirectML RX 6600', 'HMM / Viterbi DSP'],
+        'Python ai-worker runs htdemucs_6s (ONNX, 258 MB) for guitar/no-guitar/vocal stem separation and Basic Pitch (ONNX) for polyphonic guitar & vocal transcription, accelerated on consumer GPUs via DirectML (~2 min CPU fallback). music_dsp.py computes Ellis DP beat tracking, tuning-aware chromagrams, and HMM/Viterbi chord detection (including power chords and 7ths).',
+      modules: ['htdemucs_6s ONNX', 'Basic Pitch ONNX', 'DirectML GPU', 'HMM / Viterbi DSP'],
     },
     {
       id: 'integrity',
@@ -134,12 +134,12 @@ export const CLIPS_STUDIO = {
   highlightDetail: 'Vulkan GPU · YuNet ONNX Smart Crop · FFmpeg + Whisper',
   aspectRatios: ['9:16', '4:5', '1:1'],
   benchmarks: [
-    { label: 'whisper.cpp + Vulkan (AMD RX 6600)', speed: '~8× realtime', ratio: 100 },
+    { label: 'whisper.cpp + Vulkan (GPU)', speed: '~8× realtime', ratio: 100 },
     { label: 'Faster-Whisper CPU fallback', speed: '~3× realtime', ratio: 37.5 },
   ],
   specs: [
     { label: 'Execution', value: '100% Local · Zero API Keys' },
-    { label: 'GPU Throughput', value: '~8× Realtime Vulkan vs ~3× CPU (RX 6600)' },
+    { label: 'GPU Throughput', value: '~8× Realtime Vulkan GPU vs ~3× CPU' },
     { label: 'Computer Vision', value: 'YuNet ONNX Face Tracking (smart_crop)' },
     { label: 'Surfaces', value: 'Python CLI (clip.py) + Web GUI (:8765)' },
   ],
@@ -201,19 +201,27 @@ export const SUPPORTING_PROJECTS: SupportingProject[] = [
 
 export const EXPERIENCE: ExperienceItem[] = [
   {
+    period: '2026 — Present',
+    role: 'Full-Stack Software Engineer',
+    organization: 'PEDBOX',
+    summary:
+      'Full-stack web engineering combined with applied AI: LLM integrations, agentic workflows, custom MCP servers, reusable skills, automated testing pipelines, and local ONNX inference models.',
+    stack: ['TypeScript', 'React', 'LLMs & Agents', 'Custom MCP', 'Skills', 'ONNX', 'Test Automation'],
+  },
+  {
     period: '2025',
-    role: 'Full-Stack Developer Apprentice',
+    role: 'Full-Stack Developer',
     organization: 'ABA Tech',
     summary:
-      'Built full-stack e-commerce applications with Ruby on Rails, React, TypeScript, and relational SQL databases. Implemented RESTful APIs, modular Material UI interfaces, Active Storage file pipelines, and Dockerized development workflows under Git.',
-    stack: ['Ruby on Rails', 'React', 'TypeScript', 'SQL', 'Material UI', 'Docker'],
+      'Engineered end-to-end features for production e-commerce platforms with React, TypeScript, REST APIs, and relational SQL databases. Built reusable Material UI component systems, media upload pipelines, and Dockerized team workflows.',
+    stack: ['React', 'TypeScript', 'REST APIs', 'SQL', 'Material UI', 'Docker'],
   },
 ];
 
 export const EDUCATION: EducationItem[] = [
   {
     period: '2026 — Present',
-    program: 'Systems Engineering',
+    program: 'Systems Engineering (In progress)',
     institution: 'Instituto Tecnológico Metropolitano de Medellín (ITM)',
   },
   {
@@ -225,17 +233,16 @@ export const EDUCATION: EducationItem[] = [
 
 export const STACK_DOMAINS: StackDomain[] = [
   {
-    domain: 'Applied AI & Media',
+    domain: 'AI Agents, LLMs & Local Inference',
     items: [
+      'AI Agents & Orchestration',
+      'Custom MCP Servers',
+      'Skills & Prompt Tooling',
+      'LLM Integration',
       'ONNX Runtime',
-      'DirectML',
-      'whisper.cpp (Vulkan)',
-      'Faster-Whisper',
-      'htdemucs_6s',
-      'Basic Pitch',
+      'DirectML / Vulkan GPU',
+      'whisper.cpp',
       'OpenCV / YuNet',
-      'FFmpeg',
-      'Audio DSP (YIN, HMM/Viterbi)',
     ],
   },
   {
@@ -245,8 +252,8 @@ export const STACK_DOMAINS: StackDomain[] = [
       'FastAPI',
       'Rust',
       'Tauri v2',
-      'Ruby on Rails',
       'Node.js',
+      'REST APIs',
       '.NET',
       'PostgreSQL',
       'MySQL / SQLite',
@@ -266,7 +273,7 @@ export const STACK_DOMAINS: StackDomain[] = [
     ],
   },
   {
-    domain: 'Tooling & Delivery',
-    items: ['Docker', 'Git / GitHub', 'Vite', 'pnpm', 'Automated Testing'],
+    domain: 'Testing & Delivery',
+    items: ['Automated Testing', 'Agentic QA Workflows', 'Docker', 'Git / GitHub', 'Vite', 'FFmpeg'],
   },
 ];

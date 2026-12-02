@@ -174,15 +174,14 @@
 
 .scene-curtain {
   box-shadow: 0 -28px 90px rgba(0, 0, 0, 0.48);
-  will-change: border-radius;
 }
 
 .scene-shutter {
-  will-change: clip-path;
+  will-change: transform;
 }
 
 [data-pin-inner] {
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
   transform-origin: center center;
 }
 
@@ -1035,7 +1034,7 @@ body[data-theme="light"] #cinema-cursor.is-on-dark::after,
 
 /* Modern Editorial Capability Cards on Alabaster (Cursor Spotlight + Brass Beam + Tactile Lift) */
 .cap-cell {
-  background-color: rgba(255, 255, 255, 0.44);
+  background-color: #f4f5f2;
   border: 1px solid var(--border-sand);
   transition:
     background-color 320ms var(--ease-cinema),

@@ -1,19 +1,33 @@
-import * as THREE from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Group,
+  LineSegments,
+  NormalBlending,
+  PerspectiveCamera,
+  Plane,
+  Points,
+  Raycaster,
+  Scene,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import {
+  buildMathFormation,
+  fillRibbon,
+  fillTerrain,
+  ribbonAt,
+  terrainHeight,
+  TERRAIN_X,
+  TERRAIN_Z,
+  type HeroShape,
+  type MorphTarget,
+} from './orbitalFormations';
+import type { FormationWorkerResponse } from './orbitalFormations.worker';
 
-export type MorphTarget =
-  | 'ring'
-  | 'orbital'
-  | 'globe'
-  | 'silicon'
-  | 'cover-studio'
-  | 'clips'
-  | 'hourglass'
-  | 'planets'
-  | 'web-craft'
-  | 'cube'
-  | 'experience'
-  | 'monolith'
-  | 'contact';
+export type { HeroShape, MorphTarget };
 
 export interface StageTelemetry {
   fps: number | null;
@@ -23,6 +37,7 @@ export interface StageTelemetry {
 }
 
 export interface OrbitalStageHandle {
+  ready: Promise<void>;
   setMorphTarget: (target: MorphTarget, instant?: boolean) => void;
   setScrollMorph: (from: MorphTarget, to: MorphTarget, mix: number, lightMix: number) => void;
   setThemeSurface: (surface: 'dark' | 'light') => void;
@@ -531,25 +546,9 @@ function buildNameFormation(count: number): Float32Array {
   return out;
 }
 
-// Hero shape: a Möbius "audio ribbon". A single twisted band whose width follows
-// a waveform envelope. `u` runs around the loop, `w` across the band (-1..1).
-// The width and ripple only use integer multiples of u, so the surface closes
-// cleanly even though w flips sign at the seam (the Möbius twist).
-const RIBBON_RADIUS = 2.15;
-const RIBBON_WIDTH = 1.08;
-
-function ribbonAt(u: number, w: number, out: Float32Array, i3: number) {
-  const width = RIBBON_WIDTH * (0.8 + 0.2 * Math.sin(5 * u + 0.6));
-  const half = u * 0.5;
-  const r = RIBBON_RADIUS + width * w * Math.cos(half);
-  out[i3] = r * Math.cos(u);
-  out[i3 + 1] = r * Math.sin(u);
-  out[i3 + 2] = width * w * Math.sin(half) + 0.09 * Math.sin(7 * u);
-}
-
 // Quad-edge wireframe (cleaner than triangle diagonals): `vSeg + 1` lines along
 // the loop plus a rung across the band at every `uSeg` step.
-function buildRibbonWire(uSeg: number, vSeg: number): THREE.BufferGeometry {
+function buildRibbonWire(uSeg: number, vSeg: number): BufferGeometry {
   const pts = new Float32Array((uSeg + 1) * (vSeg + 1) * 3);
   for (let k = 0; k <= uSeg; k++) {
     const u = (k / uSeg) * Math.PI * 2;
@@ -566,53 +565,26 @@ function buildRibbonWire(uSeg: number, vSeg: number): THREE.BufferGeometry {
     for (let j = 0; j <= vSeg; j++) push(at(k, j), at(k + 1, j));
     for (let j = 0; j < vSeg; j++) push(at(k, j), at(k, j + 1));
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(segs), 3));
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(new Float32Array(segs), 3));
   return geo;
 }
 
-
-// ---------------------------------------------------------------------------
-// Hero shape registry. The 'orbital' target (first screen) can be any of these.
-// Pick one with ?shape=terrain | ribbon (default: terrain).
-// Each shape supplies a wireframe, a particle sampler and camera/rotation tuning.
-// The terrain's vertical axis is Y, so yaw spins around "up".
-// ---------------------------------------------------------------------------
-export type HeroShape = 'terrain' | 'ribbon';
-
 interface HeroShapeDef {
-  wire: (compact: boolean) => THREE.BufferGeometry;
+  wire: (compact: boolean) => BufferGeometry;
   fill: (i: number, jitter: number, out: Float32Array, i3: number) => void;
   config: Partial<TargetConfig>;
   /** Keep the shape facing the viewer instead of spinning continuously. */
   lockSpin: boolean;
 }
 
-const frac = (n: number) => n - Math.floor(n);
-const PHI = 0.61803398875;
-const PSI = 0.7548776662;
-
-function segmentsToGeometry(segs: number[]): THREE.BufferGeometry {
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(segs), 3));
+function segmentsToGeometry(segs: number[]): BufferGeometry {
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(new Float32Array(segs), 3));
   return geo;
 }
 
-// ---- terrain: a spectrogram drawn as ridge lines (rows of an audio landscape)
-const TERRAIN_X = 3.5;
-const TERRAIN_Z = 2.7;
-
-function terrainHeight(x: number, z: number): number {
-  const peak = Math.exp(-(x * x) / 3.1);
-  const n =
-    0.5 * Math.sin(3.1 * x + 1.7 * z) +
-    0.3 * Math.sin(6.3 * x - 2.3 * z + 1.0) +
-    0.2 * Math.sin(11.7 * x + 0.9 * z);
-  const depthFade = 1 - 0.3 * (Math.abs(z) / TERRAIN_Z);
-  return (0.12 + peak * 1.75 * (0.5 + 0.5 * n)) * depthFade - 0.85;
-}
-
-function buildTerrainWire(compact: boolean): THREE.BufferGeometry {
+function buildTerrainWire(compact: boolean): BufferGeometry {
   const rows = compact ? 22 : 34;
   const cols = compact ? 90 : 140;
   const segs: number[] = [];
@@ -625,19 +597,6 @@ function buildTerrainWire(compact: boolean): THREE.BufferGeometry {
     }
   }
   return segmentsToGeometry(segs);
-}
-
-function fillTerrain(i: number, jitter: number, out: Float32Array, i3: number) {
-  const x = (frac(i * PHI) * 2 - 1) * TERRAIN_X;
-  // Half the points sit exactly on a ridge row so the lines read as dotted peaks.
-  const rows = 34;
-  const z =
-    i % 2 === 0
-      ? -TERRAIN_Z + (2 * TERRAIN_Z * Math.floor(frac(i * PSI) * rows)) / (rows - 1)
-      : (frac(i * PSI) * 2 - 1) * TERRAIN_Z;
-  out[i3] = x;
-  out[i3 + 1] = terrainHeight(x, z) + jitter * 0.5;
-  out[i3 + 2] = z;
 }
 
 const HERO_SHAPES: Record<HeroShape, HeroShapeDef> = {
@@ -660,15 +619,7 @@ const HERO_SHAPES: Record<HeroShape, HeroShapeDef> = {
   },
   ribbon: {
     wire: (compact) => buildRibbonWire(compact ? 110 : 168, 8),
-    fill: (i, jitter, out, i3) => {
-      const u = frac(i * PHI) * Math.PI * 2;
-      const onEdge = i % 3 === 0;
-      const w = onEdge ? (Math.floor(i / 3) % 2 === 0 ? 1 : -1) : frac(i * PSI) * 2 - 1;
-      ribbonAt(u, w, out, i3);
-      out[i3] += jitter * 0.6;
-      out[i3 + 1] += jitter * 0.6;
-      out[i3 + 2] += jitter * 0.6;
-    },
+    fill: fillRibbon,
     lockSpin: false,
     config: {},
   },
@@ -680,607 +631,11 @@ function resolveHeroShape(): HeroShape {
   return q && q in HERO_SHAPES ? (q as HeroShape) : 'terrain';
 }
 
-function hash01(n: number): number {
-  const s = Math.sin(n) * 43758.5453123;
-  return s - Math.floor(s);
-}
-
 function buildFormation(target: MorphTarget, count: number, shape: HeroShape): Float32Array {
   if (target === 'contact') {
     return buildNameFormation(count);
   }
-
-  const out = new Float32Array(count * 3);
-
-  switch (target) {
-    case 'orbital': {
-      const fill = HERO_SHAPES[shape].fill;
-      for (let i = 0; i < count; i++) {
-        const jitter = (((i * 19.7) % 1) - 0.5) * 0.14;
-        fill(i, jitter, out, i * 3);
-      }
-      return out;
-    }
-
-    case 'silicon': {
-      // Dedicated 3D Silicon GPU Die + Compute-Unit Core Grid + Circuit Trace Bus + Floating Neural Core
-      const pkgHalf = 1.68;
-      const pkgH = 0.16;
-      const dieHalf = 0.82;
-      const dieTop = 0.36;
-      const tracesPerSide = 11;
-
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const sA = hash01(i * 12.9898 + 1.2345);
-        const sB = hash01(i * 78.233 + 6.7891);
-        const sC = hash01(i * 39.425 + 11.3579);
-
-        if (i < count * 0.24) {
-          // 1. Machined outer silicon package substrate (crisp 3D rectangular prism edges + corner notches)
-          const edge = i % 12;
-          const tE = sA * 2 - 1;
-          let x = 0;
-          let y = 0;
-          let z = 0;
-          if (edge < 4) {
-            const topY = edge < 2 ? pkgH : -pkgH;
-            const side = edge % 2 === 0 ? 1 : -1;
-            x = tE * pkgHalf;
-            y = topY;
-            z = side * pkgHalf;
-          } else if (edge < 8) {
-            const topY = edge < 6 ? pkgH : -pkgH;
-            const side = edge % 2 === 0 ? 1 : -1;
-            x = side * pkgHalf;
-            y = topY;
-            z = tE * pkgHalf;
-          } else {
-            const sx = edge === 8 || edge === 10 ? 1 : -1;
-            const sz = edge === 8 || edge === 9 ? 1 : -1;
-            x = sx * pkgHalf;
-            y = tE * pkgH;
-            z = sz * pkgHalf;
-          }
-          out[i3] = x + (sB - 0.5) * 0.035;
-          out[i3 + 1] = y + (sC - 0.5) * 0.025;
-          out[i3 + 2] = z + (sB - 0.5) * 0.035;
-        } else if (i < count * 0.58) {
-          // 2. Elevated central silicon GPU compute die with etched 4x4 CU micro-grid
-          if (i < count * 0.42) {
-            // Crisp die wireframe & vertical walls
-            const edge = i % 12;
-            const tE = sA * 2 - 1;
-            const y0 = pkgH;
-            const y1 = dieTop;
-            let x = 0;
-            let y = 0;
-            let z = 0;
-            if (edge < 4) {
-              const py = edge < 2 ? y1 : y0;
-              const side = edge % 2 === 0 ? 1 : -1;
-              x = tE * dieHalf;
-              y = py;
-              z = side * dieHalf;
-            } else if (edge < 8) {
-              const py = edge < 6 ? y1 : y0;
-              const side = edge % 2 === 0 ? 1 : -1;
-              x = side * dieHalf;
-              y = py;
-              z = tE * dieHalf;
-            } else {
-              const sx = edge === 8 || edge === 10 ? 1 : -1;
-              const sz = edge === 8 || edge === 9 ? 1 : -1;
-              x = sx * dieHalf;
-              y = y0 + sA * (y1 - y0);
-              z = sz * dieHalf;
-            }
-            out[i3] = x + (sB - 0.5) * 0.028;
-            out[i3 + 1] = y + (sC - 0.5) * 0.02;
-            out[i3 + 2] = z + (sB - 0.5) * 0.028;
-          } else {
-            // 4x4 Compute-Unit (CU) top-surface die lattice
-            const lineIdx = i % 10;
-            const isX = lineIdx < 5;
-            const slot = ((lineIdx % 5) / 4) * 2 - 1;
-            const span = (sA * 2 - 1) * (dieHalf * 0.92);
-            const pos = slot * (dieHalf * 0.78);
-            out[i3] = (isX ? span : pos) + (sB - 0.5) * 0.022;
-            out[i3 + 1] = dieTop + (sC - 0.5) * 0.018;
-            out[i3 + 2] = (isX ? pos : span) + (sB - 0.5) * 0.022;
-          }
-        } else if (i < count * 0.82) {
-          // 3. Radial rectilinear PCB circuit traces & perimeter contact pins on all 4 sides
-          const side = i % 4;
-          const traceIdx = Math.floor(sB * tracesPerSide);
-          const u = ((traceIdx + 0.5) / tracesPerSide) * 2 - 1;
-          const along = dieHalf + 0.06 + sA * (pkgHalf - dieHalf - 0.04);
-          // Slight outward fan for natural silicon-package routing
-          const lateral = u * (dieHalf * 0.82 + (along - dieHalf) * 0.62);
-          const pinDrop = sA > 0.92 ? -0.14 * ((sA - 0.92) / 0.08) : 0;
-          let x = 0;
-          let z = 0;
-          if (side === 0) {
-            x = along;
-            z = lateral;
-          } else if (side === 1) {
-            x = -along;
-            z = lateral;
-          } else if (side === 2) {
-            x = lateral;
-            z = along;
-          } else {
-            x = lateral;
-            z = -along;
-          }
-          out[i3] = x + (sC - 0.5) * 0.016;
-          out[i3 + 1] = pkgH + 0.015 + pinDrop + (sC - 0.5) * 0.014;
-          out[i3 + 2] = z + (sC - 0.5) * 0.016;
-        } else {
-          // 4. Floating harmonic compute core & gyro ring suspended above the silicon die
-          if (i < count * 0.91) {
-            // Precision tilted compute ring hovering above the die
-            const ang = sA * Math.PI * 2;
-            const r = 1.18 + (sB - 0.5) * 0.06;
-            const rx = Math.cos(ang) * r;
-            const rz = Math.sin(ang) * r;
-            const tilt = 0.28;
-            out[i3] = rx;
-            out[i3 + 1] = 0.96 + rz * Math.sin(tilt) + (sC - 0.5) * 0.03;
-            out[i3 + 2] = rz * Math.cos(tilt);
-          } else {
-            // Suspended octahedral neural kernel core above die center
-            const phi = Math.acos(1 - 2 * sA);
-            const theta = sB * Math.PI * 2;
-            const r = 0.36 + (sC - 0.5) * 0.03;
-            // Subtle octahedral faceting
-            const sx = Math.sin(phi) * Math.cos(theta);
-            const sy = Math.cos(phi);
-            const sz = Math.sin(phi) * Math.sin(theta);
-            const l1 = Math.max(0.65, Math.abs(sx) + Math.abs(sy) + Math.abs(sz));
-            out[i3] = (sx / l1) * r * 1.32;
-            out[i3 + 1] = 0.96 + (sy / l1) * r * 1.32;
-            out[i3 + 2] = (sz / l1) * r * 1.32;
-          }
-        }
-      }
-      return out;
-    }
-
-    case 'cover-studio': {
-      // Saturn — Ringed Gas Giant with Cassini Division + 2 Orbiting Moons (iconic from every 360° angle)
-      const moons = [
-        { x: 2.58, y: 0.28, z: 1.18, r: 0.24 },
-        { x: -2.28, y: -0.22, z: -1.08, r: 0.16 },
-      ];
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const sA = hash01(i * 12.9898 + 1.2345);
-        const sB = hash01(i * 78.233 + 6.7891);
-        const sC = hash01(i * 39.425 + 11.3579);
-
-        if (i < count * 0.46) {
-          // Dense oblate planet sphere with subtle gas-giant latitude bands
-          const phi = Math.acos(1 - 2 * sA);
-          const theta = sB * Math.PI * 2;
-          const band = 1.0 + Math.sin(phi * 10.0) * 0.015;
-          const r = 1.24 * band + (sC - 0.5) * 0.03;
-          out[i3] = r * Math.sin(phi) * Math.cos(theta);
-          out[i3 + 1] = r * 0.92 * Math.cos(phi);
-          out[i3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-        } else if (i < count * 0.92) {
-          // Iconic double ring system separated by crisp Cassini Division gap
-          const ang = sA * Math.PI * 2;
-          const inOuterRing = i >= count * 0.72;
-          const r = inOuterRing
-            ? 2.34 + sB * 0.52   // Outer A-ring
-            : 1.62 + sB * 0.56;  // Inner B-ring (gap 2.18..2.34 = Cassini Division)
-          out[i3] = Math.cos(ang) * r;
-          out[i3 + 1] = (sC - 0.5) * 0.045;
-          out[i3 + 2] = Math.sin(ang) * r;
-        } else {
-          // 2 small crisp orbiting moons
-          const m = moons[i % moons.length];
-          const phi = Math.acos(1 - 2 * sA);
-          const theta = sB * Math.PI * 2;
-          const r = m.r * (0.94 + sC * 0.08);
-          out[i3] = m.x + r * Math.sin(phi) * Math.cos(theta);
-          out[i3 + 1] = m.y + r * Math.cos(phi);
-          out[i3 + 2] = m.z + r * Math.sin(phi) * Math.sin(theta);
-        }
-      }
-      return out;
-    }
-
-    case 'clips': {
-      // Crisp 9:16 Vertical Cinema Frame Prism + YuNet Active-Speaker Reticle Sphere
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const sA = hash01(i * 12.9898 + 1.2345);
-        const sB = hash01(i * 78.233 + 6.7891);
-        const sC = hash01(i * 39.425 + 11.3579);
-        if (i < count * 0.66) {
-          // Crisp 3D 9:16 wireframe prism edges (front & back frames + 4 depth rails)
-          const edge = i % 12;
-          const w = 1.38;
-          const h = 2.38;
-          const d = 0.36;
-          const tE = sA * 2 - 1;
-          const j1 = (sB - 0.5) * 0.055;
-          const j2 = (sC - 0.5) * 0.055;
-          const zSign = edge % 2 === 0 ? 1 : -1;
-          if (edge < 4) {
-            const ySign = edge < 2 ? 1 : -1;
-            out[i3] = tE * w;
-            out[i3 + 1] = ySign * h + j1;
-            out[i3 + 2] = zSign * d + j2;
-          } else if (edge < 8) {
-            const xSign = edge < 6 ? 1 : -1;
-            out[i3] = xSign * w + j1;
-            out[i3 + 1] = tE * h;
-            out[i3 + 2] = zSign * d + j2;
-          } else {
-            const corner = edge - 8;
-            out[i3] = (corner % 2 === 0 ? 1 : -1) * w + j1;
-            out[i3 + 1] = (corner < 2 ? 1 : -1) * h + j2;
-            out[i3 + 2] = tE * d;
-          }
-        } else {
-          // Centered YuNet tracked speaker sphere + horizontal scan ring
-          if (i < count * 0.88) {
-            const phi = Math.acos(1 - 2 * sA);
-            const theta = sB * Math.PI * 2;
-            const rad = 0.78 + (sC - 0.5) * 0.05;
-            out[i3] = rad * Math.sin(phi) * Math.cos(theta);
-            out[i3 + 1] = rad * Math.cos(phi) + 0.24;
-            out[i3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
-          } else {
-            const a = sA * Math.PI * 2;
-            const r = 1.06 + (sB - 0.5) * 0.04;
-            out[i3] = Math.cos(a) * r;
-            out[i3 + 1] = 0.24 + (sC - 0.5) * 0.04;
-            out[i3 + 2] = Math.sin(a) * r;
-          }
-        }
-      }
-      return out;
-    }
-
-    case 'web-craft': {
-      // Crisp Dual-Shell Architectural Geodesic Sphere + Equatorial & Polar Meridian Rings
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const sA = hash01(i * 12.9898 + 1.2345);
-        const sB = hash01(i * 78.233 + 6.7891);
-        const sC = hash01(i * 39.425 + 11.3579);
-        if (i < count * 0.24) {
-          // 3 orthogonal crisp orbital meridian rings
-          const ringIdx = i % 3;
-          const a = sA * Math.PI * 2;
-          const r = 2.38 + (sB - 0.5) * 0.05;
-          const j = (sC - 0.5) * 0.04;
-          if (ringIdx === 0) {
-            out[i3] = Math.cos(a) * r;
-            out[i3 + 1] = j;
-            out[i3 + 2] = Math.sin(a) * r;
-          } else if (ringIdx === 1) {
-            out[i3] = Math.cos(a) * r;
-            out[i3 + 1] = Math.sin(a) * r;
-            out[i3 + 2] = j;
-          } else {
-            out[i3] = j;
-            out[i3 + 1] = Math.cos(a) * r;
-            out[i3 + 2] = Math.sin(a) * r;
-          }
-        } else if (i < count * 0.78) {
-          // Crisp outer Fibonacci geodesic sphere
-          const phi2 = Math.acos(1 - 2 * ((i + 0.5) / count));
-          const theta2 = Math.PI * (1 + Math.sqrt(5)) * i;
-          const rad2 = 1.98 + (sC - 0.5) * 0.04;
-          out[i3] = rad2 * Math.sin(phi2) * Math.cos(theta2);
-          out[i3 + 1] = rad2 * Math.cos(phi2);
-          out[i3 + 2] = rad2 * Math.sin(phi2) * Math.sin(theta2);
-        } else {
-          // Inner glowing architectural core sphere
-          const phiIn = Math.acos(1 - 2 * sA);
-          const thetaIn = sB * Math.PI * 2;
-          const radIn = 0.88 + (sC - 0.5) * 0.04;
-          out[i3] = radIn * Math.sin(phiIn) * Math.cos(thetaIn);
-          out[i3 + 1] = radIn * Math.cos(phiIn);
-          out[i3 + 2] = radIn * Math.sin(phiIn) * Math.sin(thetaIn);
-        }
-      }
-      return out;
-    }
-
-    case 'experience': {
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const jitter = (((i * 19.7) % 1) - 0.5) * 0.14;
-        const hNorm = (i / count) * 2 - 1;
-        const turns = 3.2;
-        const angle = hNorm * Math.PI * 2 * turns;
-        const helixR = 1.32 + jitter * 0.5;
-        const yPos = hNorm * 3.15;
-        if (i % 7 === 0) {
-          const rungT = ((i * 0.317) % 1) * 2 - 1;
-          out[i3] = Math.cos(angle) * helixR * rungT;
-          out[i3 + 1] = yPos;
-          out[i3 + 2] = Math.sin(angle) * helixR * rungT;
-        } else {
-          const strandOffset = i % 2 === 0 ? 0 : Math.PI;
-          out[i3] = Math.cos(angle + strandOffset) * helixR;
-          out[i3 + 1] = yPos + jitter * 0.4;
-          out[i3 + 2] = Math.sin(angle + strandOffset) * helixR;
-        }
-      }
-      return out;
-    }
-
-    case 'ring': {
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const sA = hash01(i * 12.9898 + 1.2345);
-        const sB = hash01(i * 78.233 + 6.7891);
-        const sC = hash01(i * 39.425 + 11.3579);
-        const ringAng = (i / count) * Math.PI * 2 + (sA - 0.5) * 0.08;
-        const ringBand = (sB - 0.5) * 0.62 + Math.sin(ringAng * 5.0) * 0.06;
-        const ringR = 2.48 + ringBand;
-        out[i3] = Math.cos(ringAng) * ringR;
-        out[i3 + 1] = Math.sin(ringAng) * ringR;
-        out[i3 + 2] = (sC - 0.5) * 0.55;
-      }
-      return out;
-    }
-
-    case 'globe': {
-      const medLat = (6.25 * Math.PI) / 180;
-      const medLon = (-75.56 * Math.PI) / 180;
-      const nx = Math.cos(medLat) * Math.cos(medLon);
-      const ny = Math.sin(medLat);
-      const nz = Math.cos(medLat) * Math.sin(medLon);
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const sA = hash01(i * 12.9898 + 1.2345);
-        const sB = hash01(i * 78.233 + 6.7891);
-        const sC = hash01(i * 39.425 + 11.3579);
-        if (i < count * 0.05) {
-          // Crisp spherical Medellín beacon pin + slender vertical radial spire
-          const rad = 2.18 + sA * 0.52;
-          const jx = (sB - 0.5) * 0.05;
-          const jy = (sC - 0.5) * 0.05;
-          const jz = (hash01(i * 51.13 + 3.1) - 0.5) * 0.05;
-          out[i3] = nx * rad + jx;
-          out[i3 + 1] = ny * rad + jy;
-          out[i3 + 2] = nz * rad + jz;
-        } else if (i < count * 0.18) {
-          // Tilted orbital ring around Earth
-          const oa = (i / (count * 0.13)) * Math.PI * 2;
-          const orad = 2.92 + (sB - 0.5) * 0.09;
-          out[i3] = Math.cos(oa) * orad;
-          out[i3 + 1] = Math.sin(oa) * 0.42 + (sC - 0.5) * 0.04;
-          out[i3 + 2] = Math.sin(oa) * orad;
-        } else if (i < count * 0.34) {
-          // Crisp latitude parallels & longitude meridians
-          const gr = 2.17;
-          if (i % 2 === 0) {
-            const latIdx = (i % 5) - 2; // -2..2
-            const lat = latIdx * 0.46;
-            const lon = sA * Math.PI * 2;
-            out[i3] = gr * Math.cos(lat) * Math.cos(lon);
-            out[i3 + 1] = gr * Math.sin(lat);
-            out[i3 + 2] = gr * Math.cos(lat) * Math.sin(lon);
-          } else {
-            const lonIdx = i % 6;
-            const lon = (lonIdx / 6) * Math.PI * 2;
-            const phi = sA * Math.PI;
-            out[i3] = gr * Math.sin(phi) * Math.cos(lon);
-            out[i3 + 1] = gr * Math.cos(phi);
-            out[i3 + 2] = gr * Math.sin(phi) * Math.sin(lon);
-          }
-        } else {
-          const phiG = Math.acos(1 - 2 * sA);
-          const thetaG = sB * Math.PI * 2;
-          const continentBump =
-            Math.sin(phiG * 4.2 + 0.6) * Math.cos(thetaG * 3.1) > 0.12 ? 0.08 : 0.0;
-          const gr = 2.15 + continentBump + (sC - 0.5) * 0.035;
-          out[i3] = gr * Math.sin(phiG) * Math.cos(thetaG);
-          out[i3 + 1] = gr * Math.cos(phiG);
-          out[i3 + 2] = gr * Math.sin(phiG) * Math.sin(thetaG);
-        }
-      }
-      return out;
-    }
-
-    case 'hourglass': {
-      // Sculptural 3D Hourglass: waisted glass bulbs, precision top/bottom caps + 3 pillars,
-      // upper sand funnel, pouring neck stream, and conical lower sand mound.
-      const halfH = 2.15;
-      const capY = 2.22;
-      const capR = 1.38;
-      const bulbRadius = (absY: number) => {
-        const u = Math.min(1, absY / halfH);
-        return 0.12 + 1.18 * Math.pow(Math.sin(u * Math.PI * 0.64), 1.32);
-      };
-
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const sA = hash01(i * 12.9898 + 1.2345);
-        const sB = hash01(i * 78.233 + 6.7891);
-        const sC = hash01(i * 39.425 + 11.3579);
-
-        if (i < count * 0.46) {
-          // 1. Waisted upper & lower curved glass bulbs
-          const sign = i % 2 === 0 ? 1 : -1;
-          // Concentrate slightly more points near the curves and neck for a crisp silhouette
-          const u = Math.pow(sA, 0.92);
-          const absY = u * halfH;
-          const r = bulbRadius(absY) + (sC - 0.5) * 0.032;
-          const ang = sB * Math.PI * 2;
-          out[i3] = Math.cos(ang) * r;
-          out[i3 + 1] = sign * absY;
-          out[i3 + 2] = Math.sin(ang) * r;
-        } else if (i < count * 0.68) {
-          // 2. Precision circular end-cap plates + 3 architectural frame pillars
-          if (i < count * 0.60) {
-            const sign = i % 2 === 0 ? 1 : -1;
-            const ang = sA * Math.PI * 2;
-            const isRim = sB > 0.35;
-            const r = isRim ? capR + (sC - 0.5) * 0.045 : Math.sqrt(sB / 0.35) * capR;
-            const thickness = (sC - 0.5) * 0.12;
-            out[i3] = Math.cos(ang) * r;
-            out[i3 + 1] = sign * capY + thickness;
-            out[i3 + 2] = Math.sin(ang) * r;
-          } else {
-            // 3 slender vertical frame columns spaced 120° apart
-            const col = i % 3;
-            const colAng = (col / 3) * Math.PI * 2 + Math.PI / 6;
-            const colR = capR - 0.08;
-            out[i3] = Math.cos(colAng) * colR + (sB - 0.5) * 0.035;
-            out[i3 + 1] = (sA * 2 - 1) * capY;
-            out[i3 + 2] = Math.sin(colAng) * colR + (sC - 0.5) * 0.035;
-          }
-        } else if (i < count * 0.80) {
-          // 3. Upper sand funnel resting in top bulb
-          const absY = 0.22 + Math.pow(sA, 0.72) * 0.95;
-          const maxR = Math.max(0.06, bulbRadius(absY) - 0.07);
-          const rad = Math.sqrt(sB) * maxR;
-          const ang = sC * Math.PI * 2;
-          // Subtle funnel dip at the top center
-          const dip = absY > 0.92 ? (1 - rad / Math.max(0.08, maxR)) * 0.16 : 0;
-          out[i3] = Math.cos(ang) * rad;
-          out[i3 + 1] = absY - dip;
-          out[i3 + 2] = Math.sin(ang) * rad;
-        } else if (i < count * 0.86) {
-          // 4. Sparkling vertical sand stream falling through the neck
-          const y = -1.18 + sA * 1.42;
-          const streamR = (0.022 + (1 - Math.abs(y) / 1.4) * 0.028) * Math.sqrt(sB);
-          const ang = sC * Math.PI * 2;
-          out[i3] = Math.cos(ang) * streamR;
-          out[i3 + 1] = y;
-          out[i3 + 2] = Math.sin(ang) * streamR;
-        } else {
-          // 5. Conical sand mound accumulated at the bottom bulb
-          const hNorm = Math.pow(sA, 0.85); // 0 at base (-2.10), 1 at peak (-1.08)
-          const y = -2.10 + hNorm * 1.02;
-          const coneR = Math.min(bulbRadius(Math.abs(y)) - 0.06, (1 - hNorm) * 1.08);
-          const rad = Math.sqrt(sB) * Math.max(0.03, coneR);
-          const ang = sC * Math.PI * 2;
-          out[i3] = Math.cos(ang) * rad;
-          out[i3 + 1] = y;
-          out[i3 + 2] = Math.sin(ang) * rad;
-        }
-      }
-      return out;
-    }
-
-    case 'planets': {
-      const planetCenters = [
-        { x: -1.75, y: 0.72, z: 0.35, r: 0.66 },
-        { x: 1.65, y: 0.52, z: -0.45, r: 0.58 },
-        { x: -0.65, y: -1.32, z: 0.55, r: 0.48 },
-        { x: 1.12, y: -1.18, z: -0.25, r: 0.44 },
-      ];
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const sA = hash01(i * 12.9898 + 1.2345);
-        const sB = hash01(i * 78.233 + 6.7891);
-        const sC = hash01(i * 39.425 + 11.3579);
-        if (i < count * 0.2) {
-          const trackIdx = i % 2;
-          const ta = sA * Math.PI * 2;
-          const tr = trackIdx === 0 ? 1.95 : 2.85;
-          out[i3] = Math.cos(ta) * tr;
-          out[i3 + 1] = (sB - 0.5) * 0.06;
-          out[i3 + 2] = Math.sin(ta) * tr;
-        } else {
-          const p = planetCenters[i % planetCenters.length];
-          const phiP = Math.acos(1 - 2 * sA);
-          const thetaP = sB * Math.PI * 2;
-          const pr = p.r * (0.94 + sC * 0.1);
-          out[i3] = p.x + pr * Math.sin(phiP) * Math.cos(thetaP);
-          out[i3 + 1] = p.y + pr * Math.cos(phiP);
-          out[i3 + 2] = p.z + pr * Math.sin(phiP) * Math.sin(thetaP);
-        }
-      }
-      return out;
-    }
-
-    case 'cube': {
-      const halfC = 1.82;
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const sA = hash01(i * 12.9898 + 1.2345);
-        const sB = hash01(i * 78.233 + 6.7891);
-        const sC = hash01(i * 39.425 + 11.3579);
-        if (i < count * 0.42) {
-          const edge = i % 12;
-          const tE = sA * 2 - 1;
-          const eJit = (sB - 0.5) * 0.06;
-          const eJit2 = (sC - 0.5) * 0.06;
-          const s1 = edge % 2 === 0 ? -1 : 1;
-          const s2 = Math.floor(edge / 2) % 2 === 0 ? -1 : 1;
-          if (edge < 4) {
-            out[i3] = tE * halfC;
-            out[i3 + 1] = s1 * halfC + eJit;
-            out[i3 + 2] = s2 * halfC + eJit2;
-          } else if (edge < 8) {
-            out[i3] = s1 * halfC + eJit;
-            out[i3 + 1] = tE * halfC;
-            out[i3 + 2] = s2 * halfC + eJit2;
-          } else {
-            out[i3] = s1 * halfC + eJit;
-            out[i3 + 1] = s2 * halfC + eJit2;
-            out[i3 + 2] = tE * halfC;
-          }
-        } else if (i < count * 0.8) {
-          const face = i % 6;
-          const uF = (sA * 2 - 1) * halfC;
-          const vF = (sB * 2 - 1) * halfC;
-          const signF = face % 2 === 0 ? 1 : -1;
-          if (face < 2) {
-            out[i3] = signF * halfC;
-            out[i3 + 1] = uF;
-            out[i3 + 2] = vF;
-          } else if (face < 4) {
-            out[i3] = uF;
-            out[i3 + 1] = signF * halfC;
-            out[i3 + 2] = vF;
-          } else {
-            out[i3] = uF;
-            out[i3 + 1] = vF;
-            out[i3 + 2] = signF * halfC;
-          }
-        } else {
-          const phiC = Math.acos(1 - 2 * sA);
-          const thetaC = sB * Math.PI * 2;
-          const rc = 0.72 + (sC - 0.5) * 0.08;
-          out[i3] = rc * Math.sin(phiC) * Math.cos(thetaC);
-          out[i3 + 1] = rc * Math.cos(phiC);
-          out[i3 + 2] = rc * Math.sin(phiC) * Math.sin(thetaC);
-        }
-      }
-      return out;
-    }
-
-    case 'monolith': {
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        const sA = hash01(i * 12.9898 + 1.2345);
-        const sB = hash01(i * 78.233 + 6.7891);
-        const sC = hash01(i * 39.425 + 11.3579);
-        const uM = sA * 2 - 1;
-        const vM = sB * 2 - 1;
-        const wM = sC * 2 - 1;
-        const l1 = Math.abs(uM) + Math.abs(vM) + Math.abs(wM) + 0.0001;
-        const scaleM = 2.45;
-        out[i3] = (uM / l1) * scaleM * 0.92;
-        out[i3 + 1] = (vM / l1) * scaleM * 1.28;
-        out[i3 + 2] = (wM / l1) * scaleM * 0.92;
-      }
-      return out;
-    }
-  }
+  return buildMathFormation(target, count, shape);
 }
 
 export function mountOrbitalStage(
@@ -1293,9 +648,9 @@ export function mountOrbitalStage(
   const particleCount = isCompact ? 2200 : 10000;
   const dustCount = isCompact ? 240 : 1200;
 
-  let renderer: THREE.WebGLRenderer;
+  let renderer: WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({
+    renderer = new WebGLRenderer({
       canvas,
       antialias: !isCompact,
       alpha: true,
@@ -1313,18 +668,18 @@ export function mountOrbitalStage(
   const heroShape = resolveHeroShape();
   const heroDef = HERO_SHAPES[heroShape];
   Object.assign(TARGET_CONFIG.orbital, heroDef.config);
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
+  const scene = new Scene();
+  const camera = new PerspectiveCamera(42, 1, 0.1, 60);
   camera.position.set(0, 0, TARGET_CONFIG.orbital.camZ);
 
-  const root = new THREE.Group();
+  const root = new Group();
   root.rotation.set(TARGET_CONFIG.orbital.baseRotX, TARGET_CONFIG.orbital.baseRotY, TARGET_CONFIG.orbital.baseRotZ);
   scene.add(root);
 
   const sharedUniforms = {
     uTime: { value: 0 },
-    uPointerLocal: { value: new THREE.Vector3(0, 0, 0) },
-    uPointerVel: { value: new THREE.Vector2(0, 0) },
+    uPointerLocal: { value: new Vector3(0, 0, 0) },
+    uPointerVel: { value: new Vector2(0, 0) },
     uPointerActive: { value: 0 },
     uScrollVel: { value: 0 },
     uAudioEnergy: { value: 0 },
@@ -1339,17 +694,17 @@ export function mountOrbitalStage(
     ...sharedUniforms,
     uWireOpacity: { value: 0.25 },
   };
-  const wireMat = new THREE.ShaderMaterial({
+  const wireMat = new ShaderMaterial({
     vertexShader: WIRE_VERTEX_SHADER,
     fragmentShader: WIRE_FRAGMENT_SHADER,
     uniforms: wireUniforms,
     transparent: true,
     depthWrite: false,
   });
-  const wireMesh = new THREE.LineSegments(wireGeom, wireMat);
+  const wireMesh = new LineSegments(wireGeom, wireMat);
   root.add(wireMesh);
 
-  // 2. Primary Morphing Particle Cloud (build only 'orbital' at mount; remaining shapes build lazily on demand or idle)
+  // 2. Primary Morphing Particle Cloud (build only 'orbital' at mount; remaining shapes build off-thread in Worker)
   const formations: Partial<Record<MorphTarget, Float32Array>> = {};
   const getFormation = (key: MorphTarget): Float32Array => {
     let buf = formations[key];
@@ -1365,12 +720,12 @@ export function mountOrbitalStage(
     seeds[i] = (i * 0.7548776662) % 1;
   }
 
-  const pointsGeo = new THREE.BufferGeometry();
-  const posAttr = new THREE.BufferAttribute(new Float32Array(initialOrbital), 3);
-  const targetAttr = new THREE.BufferAttribute(new Float32Array(initialOrbital), 3);
+  const pointsGeo = new BufferGeometry();
+  const posAttr = new BufferAttribute(new Float32Array(initialOrbital), 3);
+  const targetAttr = new BufferAttribute(new Float32Array(initialOrbital), 3);
   pointsGeo.setAttribute('position', posAttr);
   pointsGeo.setAttribute('aTarget', targetAttr);
-  pointsGeo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+  pointsGeo.setAttribute('aSeed', new BufferAttribute(seeds, 1));
 
   const pointUniforms = {
     ...sharedUniforms,
@@ -1381,19 +736,19 @@ export function mountOrbitalStage(
     uTextMode: { value: 0 },
   };
 
-  const pointsMat = new THREE.ShaderMaterial({
+  const pointsMat = new ShaderMaterial({
     vertexShader: POINT_VERTEX_SHADER,
     fragmentShader: POINT_FRAGMENT_SHADER,
     uniforms: pointUniforms,
     transparent: true,
     depthWrite: false,
-    blending: THREE.NormalBlending,
+    blending: NormalBlending,
   });
 
-  const pointCloud = new THREE.Points(pointsGeo, pointsMat);
+  const pointCloud = new Points(pointsGeo, pointsMat);
   root.add(pointCloud);
 
-  // 4. Ambient Deep-Space Parallax Dust Field (1,400 particles gliding with scroll!)
+  // 4. Ambient Deep-Space Parallax Dust Field (1,200 particles gliding with scroll!)
   const dustPositions = new Float32Array(dustCount * 3);
   const dustSeeds = new Float32Array(dustCount);
   for (let i = 0; i < dustCount; i++) {
@@ -1407,9 +762,9 @@ export function mountOrbitalStage(
     dustSeeds[i] = s3;
   }
 
-  const dustGeo = new THREE.BufferGeometry();
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-  dustGeo.setAttribute('aSeed', new THREE.BufferAttribute(dustSeeds, 1));
+  const dustGeo = new BufferGeometry();
+  dustGeo.setAttribute('position', new BufferAttribute(dustPositions, 3));
+  dustGeo.setAttribute('aSeed', new BufferAttribute(dustSeeds, 1));
 
   const dustUniforms = {
     uTime: sharedUniforms.uTime,
@@ -1417,28 +772,28 @@ export function mountOrbitalStage(
     uScrollOffset: { value: 0 },
     uScrollVel: sharedUniforms.uScrollVel,
     uLightTheme: sharedUniforms.uLightTheme,
-    uPointerNdc: { value: new THREE.Vector2(0, 0) },
+    uPointerNdc: { value: new Vector2(0, 0) },
   };
 
-  const dustMat = new THREE.ShaderMaterial({
+  const dustMat = new ShaderMaterial({
     vertexShader: DUST_VERTEX_SHADER,
     fragmentShader: DUST_FRAGMENT_SHADER,
     uniforms: dustUniforms,
     transparent: true,
     depthWrite: false,
-    blending: THREE.NormalBlending,
+    blending: NormalBlending,
   });
 
-  const dustCloud = new THREE.Points(dustGeo, dustMat);
+  const dustCloud = new Points(dustGeo, dustMat);
   scene.add(dustCloud);
 
   // Pre-allocated scratch vectors
-  const raycaster = new THREE.Raycaster();
-  const pointerNdc = new THREE.Vector2(0, 0);
-  const planeZ = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-  const worldHit = new THREE.Vector3();
-  const localHitTarget = new THREE.Vector3();
-  const localHitSmooth = new THREE.Vector3();
+  const raycaster = new Raycaster();
+  const pointerNdc = new Vector2(0, 0);
+  const planeZ = new Plane(new Vector3(0, 0, 1), 0);
+  const worldHit = new Vector3();
+  const localHitTarget = new Vector3();
+  const localHitSmooth = new Vector3();
 
   let currentTarget: MorphTarget = 'orbital';
   let morphProgress = 1;
@@ -1592,45 +947,108 @@ export function mountOrbitalStage(
   container.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointerup', onPointerUp);
 
-  // Pre-warm remaining morph shapes one per idle slice so scrolling never stalls the main thread
-  const prewarmQueue: MorphTarget[] = [
+  // Pre-warm remaining morph shapes off the main thread in a Web Worker (zero-copy Transferable buffers)
+  const mathPrewarmTargets: Exclude<MorphTarget, 'contact'>[] = [
     'globe',
     'silicon',
+    'planets',
     'cover-studio',
     'clips',
-    'hourglass',
-    'planets',
     'web-craft',
     'cube',
     'experience',
     'monolith',
     'ring',
+    'hourglass',
   ];
+  let formationWorker: Worker | null = null;
   let prewarmTimer: number | null = null;
   let prewarmIdleId: number | null = null;
+  let contactIdleId: number | null = null;
   const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
   const cancelRic = (window as unknown as { cancelIdleCallback?: (n: number) => void }).cancelIdleCallback;
 
-  const scheduleNextPrewarm = (delayMs: number) => {
-    if (destroyed || prewarmQueue.length === 0) return;
-    prewarmTimer = window.setTimeout(() => {
-      prewarmTimer = null;
-      if (destroyed || prewarmQueue.length === 0) return;
-      const runOne = () => {
-        prewarmIdleId = null;
-        if (destroyed) return;
-        const nextKey = prewarmQueue.shift();
-        if (nextKey && !formations[nextKey]) {
-          formations[nextKey] = buildFormation(nextKey, particleCount, heroShape);
+  const startIdleFallbackPrewarm = () => {
+    const queue = [...mathPrewarmTargets];
+    const scheduleNext = (delayMs: number) => {
+      if (destroyed || queue.length === 0) return;
+      prewarmTimer = window.setTimeout(() => {
+        prewarmTimer = null;
+        if (destroyed || queue.length === 0) return;
+        const runOne = () => {
+          prewarmIdleId = null;
+          if (destroyed) return;
+          const nextKey = queue.shift();
+          if (nextKey && !formations[nextKey]) {
+            formations[nextKey] = buildFormation(nextKey, particleCount, heroShape);
+          }
+          if (queue.length > 0) scheduleNext(260);
+        };
+        if (ric) {
+          prewarmIdleId = ric(runOne, { timeout: 900 });
+        } else {
+          runOne();
         }
-        if (prewarmQueue.length > 0) scheduleNextPrewarm(420);
-      };
-      if (ric) {
-        prewarmIdleId = ric(runOne, { timeout: 1200 });
-      } else {
-        runOne();
+      }, delayMs);
+    };
+    scheduleNext(300);
+  };
+
+  const startFormationPrewarm = () => {
+    if (destroyed) return;
+    if (typeof Worker !== 'undefined') {
+      try {
+        const worker = new Worker(new URL('./orbitalFormations.worker.ts', import.meta.url), {
+          type: 'module',
+        });
+        formationWorker = worker;
+        let received = 0;
+        worker.addEventListener('message', (e: MessageEvent<FormationWorkerResponse>) => {
+          if (destroyed) return;
+          const { target, buffer } = e.data;
+          if (!formations[target]) {
+            formations[target] = new Float32Array(buffer);
+          }
+          received += 1;
+          if (received >= mathPrewarmTargets.length) {
+            worker.terminate();
+            if (formationWorker === worker) formationWorker = null;
+          }
+        });
+        worker.addEventListener('error', () => {
+          worker.terminate();
+          if (formationWorker === worker) formationWorker = null;
+          startIdleFallbackPrewarm();
+        });
+        worker.postMessage({
+          targets: mathPrewarmTargets,
+          count: particleCount,
+          shape: heroShape,
+        });
+      } catch {
+        startIdleFallbackPrewarm();
       }
-    }, delayMs);
+    } else {
+      startIdleFallbackPrewarm();
+    }
+
+    // Pre-warm canvas-sampled 'contact' wordmark once fonts are ready so scrolling to footer never stalls
+    const prewarmContact = () => {
+      if (destroyed || formations.contact) return;
+      const run = () => {
+        contactIdleId = null;
+        if (!destroyed && !formations.contact) {
+          formations.contact = buildNameFormation(particleCount);
+        }
+      };
+      if (ric) contactIdleId = ric(run, { timeout: 2500 });
+      else prewarmTimer = window.setTimeout(run, 800);
+    };
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(prewarmContact);
+    } else {
+      prewarmContact();
+    }
   };
 
   const setScrollMorph = (from: MorphTarget, to: MorphTarget, mix: number, lightMix: number) => {
@@ -1966,6 +1384,7 @@ export function mountOrbitalStage(
       readyFrames += 1;
       if (readyFrames === 2) {
         canvas.classList.add('is-ready');
+        resolveReady();
       }
     }
 
@@ -1988,18 +1407,41 @@ export function mountOrbitalStage(
   };
 
   let readyFrames = 0;
+  let resolveReady: () => void = () => {};
+  const ready = new Promise<void>((resolve) => {
+    resolveReady = resolve;
+  });
   canvas.classList.remove('is-ready');
 
-  if (reducedMotion) {
-    renderer.render(scene, camera);
-    canvas.classList.add('is-ready');
-    onTelemetry?.({ fps: null, webglVersion: 'STATIC', particleCount: particleCount + dustCount, target: 'orbital' });
-  } else {
-    startLoop();
-  }
-  scheduleNextPrewarm(2200);
+  const bootRenderer = async () => {
+    try {
+      if (typeof renderer.compileAsync === 'function') {
+        await renderer.compileAsync(scene, camera);
+      } else {
+        renderer.compile(scene, camera);
+      }
+    } catch {
+      // Fallback: let first render compile shaders if async compile fails
+    }
+    if (destroyed) {
+      resolveReady();
+      return;
+    }
+
+    if (reducedMotion) {
+      renderer.render(scene, camera);
+      canvas.classList.add('is-ready');
+      resolveReady();
+      onTelemetry?.({ fps: null, webglVersion: 'STATIC', particleCount: particleCount + dustCount, target: 'orbital' });
+    } else {
+      startLoop();
+    }
+    startFormationPrewarm();
+  };
+  void bootRenderer();
 
   return {
+    ready,
     setMorphTarget,
     setScrollMorph,
     setThemeSurface,
@@ -2010,8 +1452,12 @@ export function mountOrbitalStage(
     triggerShockwave,
     destroy: () => {
       destroyed = true;
+      resolveReady();
+      formationWorker?.terminate();
+      formationWorker = null;
       if (prewarmTimer !== null) window.clearTimeout(prewarmTimer);
       if (prewarmIdleId !== null) cancelRic?.(prewarmIdleId);
+      if (contactIdleId !== null) cancelRic?.(contactIdleId);
       stopLoop();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       resizeObserver.disconnect();

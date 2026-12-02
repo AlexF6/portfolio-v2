@@ -158,7 +158,42 @@ export function initCinemaMotion(): () => void {
   });
 
   let waypoints: ResolvedWaypoint[] = [];
+  let cachedVh = window.innerHeight || 900;
+  let cachedIsMobile = window.innerWidth < 768;
+  let cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - cachedVh);
+  let cachedAboutTop = 0;
+  let cachedAboutScrollable = 1;
+  let cachedWorkTop = 0;
+
+  // Collect spatial scroll-transition elements (pinned depth recede, cinema shutters, 3D tilt plates)
+  const pinRecedePairs = Array.from(document.querySelectorAll<HTMLElement>('[data-pin-recede]'))
+    .map((host) => {
+      const nextId = host.getAttribute('data-pin-recede') || '';
+      const nextEl = document.getElementById(nextId);
+      const inner = host.querySelector<HTMLElement>('[data-pin-inner]');
+      return nextEl && inner ? { host, nextEl, inner } : null;
+    })
+    .filter((p): p is { host: HTMLElement; nextEl: HTMLElement; inner: HTMLElement } => p !== null);
+
+  const shutterEls = Array.from(document.querySelectorAll<HTMLElement>('[data-shutter]'));
+  const tiltPlates = Array.from(document.querySelectorAll<HTMLElement>('[data-tilt-plate]'));
+
+  // 3-Act Pinned About Cinema Sequence
+  const aboutCinema = document.querySelector<HTMLElement>('[data-about-cinema]');
+  const aboutScenes = aboutCinema
+    ? Array.from(aboutCinema.querySelectorAll<HTMLElement>('[data-about-scene]'))
+    : [];
+  const aboutJumpBtns = aboutCinema
+    ? Array.from(aboutCinema.querySelectorAll<HTMLButtonElement>('[data-about-jump]'))
+    : [];
+  const aboutCounter = document.getElementById('about-cinema-counter');
+  const aboutBar = document.getElementById('about-cinema-bar');
+
   const measureWaypoints = () => {
+    cachedVh = window.innerHeight || 900;
+    cachedIsMobile = window.innerWidth < 768;
+    cachedMaxScroll = Math.max(1, document.documentElement.scrollHeight - cachedVh);
+
     waypoints = WAYPOINT_DEFS.map((def) => {
       const el = document.getElementById(def.id);
       if (!el) return null;
@@ -171,6 +206,13 @@ export function initCinemaMotion(): () => void {
     })
       .filter((w): w is ResolvedWaypoint => w !== null)
       .sort((a, b) => a.top - b.top);
+
+    if (aboutCinema) {
+      cachedAboutTop = getFlowTop(aboutCinema);
+      cachedAboutScrollable = Math.max(1, aboutCinema.offsetHeight - cachedVh);
+    }
+    const workEl = document.getElementById('work');
+    cachedWorkTop = workEl ? getFlowTop(workEl) : cachedAboutTop + cachedAboutScrollable + cachedVh;
   };
   const wpInitRaf = requestAnimationFrame(measureWaypoints);
   window.addEventListener('resize', measureWaypoints, { passive: true });
@@ -188,31 +230,6 @@ export function initCinemaMotion(): () => void {
     const c = Math.max(0, Math.min(1, t));
     return c * c * (3 - 2 * c);
   };
-
-  // Collect spatial scroll-transition elements (pinned depth recede, rising curtains, cinema shutters, 3D tilt plates)
-  const pinRecedePairs = Array.from(document.querySelectorAll<HTMLElement>('[data-pin-recede]'))
-    .map((host) => {
-      const nextId = host.getAttribute('data-pin-recede') || '';
-      const nextEl = document.getElementById(nextId);
-      const inner = host.querySelector<HTMLElement>('[data-pin-inner]');
-      return nextEl && inner ? { host, nextEl, inner } : null;
-    })
-    .filter((p): p is { host: HTMLElement; nextEl: HTMLElement; inner: HTMLElement } => p !== null);
-
-  const curtainEls = Array.from(document.querySelectorAll<HTMLElement>('[data-curtain]'));
-  const shutterEls = Array.from(document.querySelectorAll<HTMLElement>('[data-shutter]'));
-  const tiltPlates = Array.from(document.querySelectorAll<HTMLElement>('[data-tilt-plate]'));
-
-  // 3-Act Pinned About Cinema Sequence
-  const aboutCinema = document.querySelector<HTMLElement>('[data-about-cinema]');
-  const aboutScenes = aboutCinema
-    ? Array.from(aboutCinema.querySelectorAll<HTMLElement>('[data-about-scene]'))
-    : [];
-  const aboutJumpBtns = aboutCinema
-    ? Array.from(aboutCinema.querySelectorAll<HTMLButtonElement>('[data-about-jump]'))
-    : [];
-  const aboutCounter = document.getElementById('about-cinema-counter');
-  const aboutBar = document.getElementById('about-cinema-bar');
 
   const ACT_TARGETS = [0.002, 0.5, 0.998];
   aboutJumpBtns.forEach((btn, idx) => {
@@ -242,18 +259,15 @@ export function initCinemaMotion(): () => void {
     let touchStartY = 0;
 
     const getSnapStops = () => {
-      const vh = window.innerHeight || 900;
-      const runwayTop = getFlowTop(aboutCinema);
-      const scrollable = Math.max(1, aboutCinema.offsetHeight - vh);
+      const runwayTop = cachedAboutTop;
+      const scrollable = cachedAboutScrollable;
       const runwayEnd = runwayTop + scrollable;
-      const workEl = document.getElementById('work');
-      const workTop = workEl ? getFlowTop(workEl) : runwayEnd + vh;
       return {
         hero: 0,
         act0: runwayTop + 2,
         act1: Math.round(runwayTop + scrollable * 0.5),
         act2: Math.max(runwayTop + 4, runwayEnd - 2),
-        work: workTop,
+        work: cachedWorkTop,
         runwayTop,
         runwayEnd,
       };
@@ -385,11 +399,18 @@ export function initCinemaMotion(): () => void {
     lastScrollY = y;
     lastScrollT = now;
 
-    const doc = document.documentElement;
-    const vh = window.innerHeight || 900;
-    const isMobile = window.innerWidth < 768;
-    const maxScroll = Math.max(1, doc.scrollHeight - vh);
-    const pct = Math.max(0, Math.min(1, y / maxScroll));
+    const vh = cachedVh;
+    const isMobile = cachedIsMobile;
+    const pct = Math.max(0, Math.min(1, y / cachedMaxScroll));
+
+    // ---- READ PHASE: batch all DOM layout reads before any style writes (zero layout thrashing) ----
+    const pinTops = !reducedMotion ? pinRecedePairs.map(({ nextEl }) => nextEl.getBoundingClientRect().top) : null;
+    const shutterTops = !reducedMotion ? shutterEls.map((el) => el.getBoundingClientRect().top) : null;
+    const plateTops = !reducedMotion ? tiltPlates.map((plate) => plate.getBoundingClientRect().top) : null;
+    const parallaxRects =
+      !reducedMotion && parallaxEls.length > 0 ? parallaxEls.map((el) => el.getBoundingClientRect()) : null;
+
+    // ---- WRITE PHASE: GPU-composited transform & opacity only (no filter: blur / border-radius repaints) ----
     if (progressBar) {
       progressBar.style.transform = `scaleX(${pct})`;
     }
@@ -400,8 +421,8 @@ export function initCinemaMotion(): () => void {
     // Continuous scroll-scrubbed 3D morph timeline (reverses smoothly when scrolling back up!)
     let handledAboutMorph = false;
     if (aboutCinema) {
-      const runwayTop = getFlowTop(aboutCinema);
-      const scrollable = Math.max(1, aboutCinema.offsetHeight - vh);
+      const runwayTop = cachedAboutTop;
+      const scrollable = cachedAboutScrollable;
       const runwayEnd = runwayTop + scrollable;
 
       if (y >= runwayTop - 4 && y <= runwayEnd + vh * 0.58) {
@@ -463,80 +484,65 @@ export function initCinemaMotion(): () => void {
       );
     }
 
-    // Spatial Scroll Transitions (Pinned depth-recede, weighted curtains, widescreen shutters, 3D tilt plates)
+    // Spatial Scroll Transitions (Pinned depth-recede, widescreen shutters, 3D tilt plates)
     if (!reducedMotion) {
-      for (const { nextEl, inner } of pinRecedePairs) {
-        const nextTop = nextEl.getBoundingClientRect().top;
-        const p = Math.max(0, Math.min(1, 1 - nextTop / vh));
-        if (p <= 0.002) {
-          inner.style.transform = '';
-          inner.style.opacity = '';
-          inner.style.filter = '';
-        } else {
-          const e = smoothstep(p);
-          const sc = 1 - e * 0.095;
-          const ty = -e * 34;
-          const op = 1 - e * 0.88;
-          const blur = e * 5.5;
-          inner.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-          inner.style.opacity = op.toFixed(3);
-          inner.style.filter = blur > 0.15 ? `blur(${blur.toFixed(2)}px)` : '';
+      if (pinTops) {
+        for (let i = 0; i < pinRecedePairs.length; i++) {
+          const { inner } = pinRecedePairs[i];
+          const p = Math.max(0, Math.min(1, 1 - pinTops[i] / vh));
+          if (p <= 0.002) {
+            inner.style.transform = '';
+            inner.style.opacity = '';
+          } else {
+            const e = smoothstep(p);
+            const sc = 1 - e * 0.095;
+            const ty = -e * 34;
+            const op = 1 - e * 0.88;
+            inner.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+            inner.style.opacity = op.toFixed(3);
+          }
         }
-      }
-
-      const maxRad = isMobile ? 22 : 40;
-      for (const el of curtainEls) {
-        const top = el.getBoundingClientRect().top;
-        const p = Math.max(0, Math.min(1, top / vh));
-        const r = (smoothstep(p) * maxRad).toFixed(1);
-        el.style.borderTopLeftRadius = `${r}px`;
-        el.style.borderTopRightRadius = `${r}px`;
       }
 
       const maxScaleDrop = isMobile ? 0.045 : 0.075;
-      const maxShutterRad = isMobile ? 20 : 38;
-      for (const el of shutterEls) {
-        const top = el.getBoundingClientRect().top;
-        const p = Math.max(0, Math.min(1, (top - vh * 0.08) / (vh * 0.86)));
-        if (p <= 0.005) {
-          el.style.transform = '';
-          el.style.transformOrigin = '';
-          el.style.borderTopLeftRadius = '0px';
-          el.style.borderTopRightRadius = '0px';
-          el.style.clipPath = '';
-        } else {
-          const e = smoothstep(p);
-          const sc = (1 - e * maxScaleDrop).toFixed(4);
-          const rad = (e * maxShutterRad).toFixed(1);
-          el.style.transformOrigin = 'center top';
-          el.style.transform = `scale(${sc})`;
-          el.style.borderTopLeftRadius = `${rad}px`;
-          el.style.borderTopRightRadius = `${rad}px`;
-          el.style.clipPath = '';
+      if (shutterTops) {
+        for (let i = 0; i < shutterEls.length; i++) {
+          const el = shutterEls[i];
+          const p = Math.max(0, Math.min(1, (shutterTops[i] - vh * 0.08) / (vh * 0.86)));
+          if (p <= 0.005) {
+            el.style.transform = '';
+            el.style.transformOrigin = '';
+          } else {
+            const e = smoothstep(p);
+            const sc = (1 - e * maxScaleDrop).toFixed(4);
+            el.style.transformOrigin = 'center top';
+            el.style.transform = `scale(${sc})`;
+          }
         }
       }
 
-      for (const plate of tiltPlates) {
-        const top = plate.getBoundingClientRect().top;
-        const p = Math.max(0, Math.min(1, (top - vh * 0.24) / (vh * 0.68)));
-        if (p <= 0.004) {
-          plate.style.transform = '';
-        } else {
-          const e = smoothstep(p);
-          const rot = (e * 7.5).toFixed(2);
-          const sc = (1 - e * 0.055).toFixed(4);
-          const ty = (e * 32).toFixed(1);
-          plate.style.transform = `perspective(1200px) translate3d(0, ${ty}px, 0) rotateX(${rot}deg) scale(${sc})`;
+      if (plateTops) {
+        for (let i = 0; i < tiltPlates.length; i++) {
+          const plate = tiltPlates[i];
+          const p = Math.max(0, Math.min(1, (plateTops[i] - vh * 0.24) / (vh * 0.68)));
+          if (p <= 0.004) {
+            plate.style.transform = '';
+          } else {
+            const e = smoothstep(p);
+            const rot = (e * 7.5).toFixed(2);
+            const sc = (1 - e * 0.055).toFixed(4);
+            const ty = (e * 32).toFixed(1);
+            plate.style.transform = `perspective(1200px) translate3d(0, ${ty}px, 0) rotateX(${rot}deg) scale(${sc})`;
+          }
         }
       }
 
-      // 3-Act Pinned About Cinema Sequence (smooth cross-dissolve + vertical drift + micro-blur)
+      // 3-Act Pinned About Cinema Sequence (smooth cross-dissolve + vertical drift, 100% composited)
       if (aboutCinema && aboutScenes.length === 3) {
-        const runwayTop = getFlowTop(aboutCinema);
-        const scrollable = Math.max(1, aboutCinema.offsetHeight - vh);
+        const runwayTop = cachedAboutTop;
+        const scrollable = cachedAboutScrollable;
         const p = Math.max(0, Math.min(1, (y - runwayTop) / scrollable));
 
-        // Snappy, responsive cross-dissolves tuned for compact ~195svh runway
         const op0 = 1 - smoothstep((p - 0.22) / 0.16);
         const in1 = smoothstep((p - 0.26) / 0.15);
         const out1 = 1 - smoothstep((p - 0.62) / 0.15);
@@ -559,10 +565,8 @@ export function initCinemaMotion(): () => void {
           const op = opacities[i];
           const ty = drifts[i];
           const sc = 0.965 + op * 0.035;
-          const blur = (1 - op) * 6;
           el.style.opacity = op.toFixed(3);
           el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-          el.style.filter = blur > 0.18 ? `blur(${blur.toFixed(2)}px)` : '';
           el.style.pointerEvents = op > 0.55 ? 'auto' : 'none';
           const isHidden = op < 0.25;
           el.setAttribute('aria-hidden', isHidden ? 'true' : 'false');
@@ -581,24 +585,35 @@ export function initCinemaMotion(): () => void {
       }
     }
 
-    if (!reducedMotion && parallaxEls.length > 0) {
-      parallaxEls.forEach((el) => {
+    if (parallaxRects) {
+      for (let i = 0; i < parallaxEls.length; i++) {
+        const el = parallaxEls[i];
         const speed = Number(el.getAttribute('data-parallax') || '0.08');
-        const rect = el.getBoundingClientRect();
+        const rect = parallaxRects[i];
         const centerOffset = (rect.top + rect.height / 2 - vh / 2) / vh;
         const shift = Math.max(-36, Math.min(36, centerOffset * speed * 120));
         el.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0)`;
-      });
+      }
     }
   };
 
-  window.addEventListener('scroll', updateScroll, { passive: true });
+  let scrollRaf = 0;
+  const scheduleScrollUpdate = () => {
+    if (scrollRaf || disposed) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = 0;
+      if (!disposed) updateScroll();
+    });
+  };
+
+  window.addEventListener('scroll', scheduleScrollUpdate, { passive: true });
   const initialScrollRaf = requestAnimationFrame(() => {
     if (window.scrollY > 0) updateScroll();
   });
   cleanups.push(() => {
     cancelAnimationFrame(initialScrollRaf);
-    window.removeEventListener('scroll', updateScroll);
+    if (scrollRaf) cancelAnimationFrame(scrollRaf);
+    window.removeEventListener('scroll', scheduleScrollUpdate);
   });
 
   // 3. Global Section Observer -> Body Theme Cross-Fade + Ruler + Scroll-Driven 3D Shape
@@ -781,13 +796,23 @@ export function initCinemaMotion(): () => void {
       });
     });
 
-    window.addEventListener('scroll', syncTimelineFromScroll, { passive: true });
-    window.addEventListener('resize', syncTimelineFromScroll, { passive: true });
+    let tlScrollRaf = 0;
+    const scheduleTimelineSync = () => {
+      if (tlScrollRaf || disposed) return;
+      tlScrollRaf = requestAnimationFrame(() => {
+        tlScrollRaf = 0;
+        if (!disposed) syncTimelineFromScroll();
+      });
+    };
+
+    window.addEventListener('scroll', scheduleTimelineSync, { passive: true });
+    window.addEventListener('resize', scheduleTimelineSync, { passive: true });
     const tlInitRaf = requestAnimationFrame(syncTimelineFromScroll);
     cleanups.push(() => {
       cancelAnimationFrame(tlInitRaf);
-      window.removeEventListener('scroll', syncTimelineFromScroll);
-      window.removeEventListener('resize', syncTimelineFromScroll);
+      if (tlScrollRaf) cancelAnimationFrame(tlScrollRaf);
+      window.removeEventListener('scroll', scheduleTimelineSync);
+      window.removeEventListener('resize', scheduleTimelineSync);
     });
   }
 
