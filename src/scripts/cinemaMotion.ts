@@ -47,24 +47,6 @@ export function initCinemaMotion(): () => void {
   if (!reducedMotion && finePointer) {
     let modeObserver: MutationObserver | null = null;
 
-    document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((anchor) => {
-      const onAnchorClick = (e: Event) => {
-        const href = anchor.getAttribute('href');
-        if (!href || href === '#') return;
-        const target = document.querySelector<HTMLElement>(href);
-        if (!target) return;
-        e.preventDefault();
-        const anchorOffset = target.id === 'about' || target.id === 'work' ? 0 : -52;
-        if (lenis) {
-          lenis.scrollTo(target, { offset: anchorOffset });
-        } else {
-          target.scrollIntoView({ behavior: 'smooth' });
-        }
-      };
-      anchor.addEventListener('click', onAnchorClick);
-      cleanups.push(() => anchor.removeEventListener('click', onAnchorClick));
-    });
-
     const mountLenis = () => {
       void import('lenis').then(({ default: LenisCtor }) => {
         if (disposed) return;
@@ -147,6 +129,33 @@ export function initCinemaMotion(): () => void {
     }
     return top;
   };
+
+  // Smooth anchor navigation (works from header AND full-screen menu overlay even while Lenis is paused)
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((anchor) => {
+    const onAnchorClick = (e: Event) => {
+      const href = anchor.getAttribute('href');
+      if (!href || href === '#') return;
+      const target = document.querySelector<HTMLElement>(href);
+      if (!target) return;
+      e.preventDefault();
+
+      // Ensure full-screen menu lock is released before scrolling so Lenis doesn't drop scrollTo()
+      if (document.body.classList.contains('menu-open')) {
+        document.body.classList.remove('menu-open');
+      }
+      const anchorOffset = target.id === 'about' || target.id === 'work' || target.id === 'motto' ? 0 : -52;
+      const destY = Math.max(0, getFlowTop(target) + anchorOffset);
+
+      if (lenis) {
+        lenis.start();
+        lenis.scrollTo(destY, { force: true });
+      } else {
+        window.scrollTo({ top: destY, behavior: reducedMotion ? 'auto' : 'smooth' });
+      }
+    };
+    anchor.addEventListener('click', onAnchorClick);
+    cleanups.push(() => anchor.removeEventListener('click', onAnchorClick));
+  });
 
   let waypoints: ResolvedWaypoint[] = [];
   const measureWaypoints = () => {
@@ -401,8 +410,8 @@ export function initCinemaMotion(): () => void {
           const p = Math.max(0, Math.min(1, (y - runwayTop) / scrollable));
           const detail =
             p < 0.5
-              ? { from: 'globe' as MorphTarget, to: 'cover-studio' as MorphTarget, mix: smoothstep((p - 0.18) / 0.28), lightMix: 0 }
-              : { from: 'cover-studio' as MorphTarget, to: 'planets' as MorphTarget, mix: smoothstep((p - 0.56) / 0.28), lightMix: 0 };
+              ? { from: 'globe' as MorphTarget, to: 'silicon' as MorphTarget, mix: smoothstep((p - 0.18) / 0.28), lightMix: 0 }
+              : { from: 'silicon' as MorphTarget, to: 'planets' as MorphTarget, mix: smoothstep((p - 0.56) / 0.28), lightMix: 0 };
           window.dispatchEvent(new CustomEvent('cinema:scroll-morph', { detail }));
         } else {
           const exitT = smoothstep((y - runwayEnd) / (vh * 0.58));
@@ -841,6 +850,7 @@ export function initCinemaMotion(): () => void {
   const cursorRing = document.getElementById('cinema-cursor');
   const cursorText = document.getElementById('cinema-cursor-text');
   if (cursorRing && finePointer && !reducedMotion) {
+    document.documentElement.classList.add('has-custom-cursor');
     let tx = -100;
     let ty = -100;
     let cx = -100;
@@ -849,12 +859,15 @@ export function initCinemaMotion(): () => void {
     let visible = false;
 
     const animateCursor = () => {
-      cx += (tx - cx) * 0.2;
-      cy += (ty - cy) * 0.2;
+      cx += (tx - cx) * 0.34;
+      cy += (ty - cy) * 0.34;
       cursorRing.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
-      if (Math.abs(tx - cx) > 0.2 || Math.abs(ty - cy) > 0.2) {
+      if (Math.abs(tx - cx) > 0.15 || Math.abs(ty - cy) > 0.15) {
         cursorRaf = requestAnimationFrame(animateCursor);
       } else {
+        cx = tx;
+        cy = ty;
+        cursorRing.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
         cursorRaf = 0;
       }
     };
@@ -873,10 +886,18 @@ export function initCinemaMotion(): () => void {
       const label = labelHost?.getAttribute('data-cursor-label') || '';
       const interactive = Boolean(target?.closest('a, button, [role="tab"]'));
       const overLens = Boolean(target?.closest('#manifesto-lens-stage'));
+      const surfaceEl = target?.closest<HTMLElement>('[data-surface]');
+      const inLightSection = surfaceEl?.getAttribute('data-surface') === 'light';
+      const onDarkElement = Boolean(
+        target?.closest('.cap-cell, #cap-particle-stage, #studio-menu-overlay, [data-surface="dark"]') ||
+          (target?.closest('.cinema-dock') && document.body.getAttribute('data-theme') !== 'light')
+      );
 
       if (cursorText && cursorText.textContent !== label) {
         cursorText.textContent = label;
       }
+      cursorRing.classList.toggle('is-on-light', inLightSection && !onDarkElement);
+      cursorRing.classList.toggle('is-on-dark', inLightSection && onDarkElement);
       cursorRing.classList.toggle('has-label', Boolean(label) && !overLens);
       cursorRing.classList.toggle('is-active', interactive && !label);
       cursorRing.classList.toggle('is-hidden', overLens);
@@ -885,12 +906,13 @@ export function initCinemaMotion(): () => void {
 
     const onLeave = () => {
       visible = false;
-      cursorRing.classList.remove('is-visible', 'has-label', 'is-active');
+      cursorRing.classList.remove('is-visible', 'has-label', 'is-active', 'is-on-dark', 'is-on-light');
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerleave', onLeave);
     cleanups.push(() => {
+      document.documentElement.classList.remove('has-custom-cursor');
       cancelAnimationFrame(cursorRaf);
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerleave', onLeave);

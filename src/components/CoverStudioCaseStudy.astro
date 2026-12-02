@@ -12,6 +12,7 @@ export interface Props {
 
 const { locale = 'en' } = Astro.props;
 const t = getContent(locale);
+const isEs = locale === 'es';
 const homeHref = localizedPath('/', locale);
 const clipsHref = localizedPath('/projects/clips', locale);
 ---
@@ -23,13 +24,34 @@ const clipsHref = localizedPath('/projects/clips', locale);
   currentRoute="cover-studio"
 >
   <article class="bg-[var(--bg-obsidian)]">
-    <!-- Dark Editorial Header -->
-    <header class="border-b border-[var(--border-subtle)]">
-      <div class="max-w-[1280px] mx-auto px-4 sm:px-8 py-12 lg:py-16">
-        <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+    <!-- ===================================================================
+         IMMERSIVE CINEMATIC HERO + LIVE 6-STRING HARMONIC CANVAS
+         =================================================================== -->
+    <header
+      data-surface="dark"
+      class="surface-dark relative overflow-hidden pt-28 sm:pt-32 pb-20 lg:pb-28"
+    >
+      <!-- Interactive 6-String Acoustic Harmonic Canvas (Zero-bloat 2D canvas, pauses off-screen) -->
+      <canvas
+        id="cs-hero-wave"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 w-full h-full opacity-75"
+      ></canvas>
+
+      <!-- Subtle radial studio backlight -->
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0"
+        style="background: radial-gradient(56% 48% at 50% 24%, rgba(233, 180, 76, 0.085), rgba(14, 22, 36, 0.24) 48%, transparent 78%);"
+      ></div>
+
+      <div class="relative z-10 max-w-[1360px] mx-auto px-5 sm:px-10">
+        <!-- Top Quiet Breadcrumb & Status Row -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
           <a
             href={homeHref}
-            class="inline-flex items-center gap-2 font-mono-hud text-xs uppercase tracking-[0.05em] text-[var(--ink-silver)] hover:text-[var(--ink-bone)]"
+            data-cursor-label={isEs ? 'Volver' : 'Back'}
+            class="inline-flex items-center gap-2 font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
           >
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
               <path d="M13 8H3M7 4L3 8l4 4" />
@@ -37,54 +59,65 @@ const clipsHref = localizedPath('/projects/clips', locale);
             <span>{t.nav.backToStage}</span>
           </a>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <span class="font-mono-hud text-xs uppercase tracking-[0.05em] px-3 py-1 border border-[var(--border-hairline)] text-[var(--accent-amber)]">
-              {t.coverStudio.status}
+          <div class="inline-flex items-center gap-2.5 font-mono-hud text-xs text-[var(--ink-silver)]">
+            <span class="w-2 h-2 rounded-full bg-[var(--signal-live)] animate-pulse" aria-hidden="true" />
+            <span class="text-[var(--accent-amber)]">{t.coverStudio.status}</span>
+          </div>
+        </div>
+
+        <!-- Monumental Editorial Title + Actions -->
+        <div class="mt-12 lg:mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
+          <div class="lg:col-span-8">
+            <span class="font-mono-hud text-xs uppercase tracking-[0.08em] text-[var(--accent-amber)]">
+              01 · {isEs ? 'Estudio de práctica y grabación en tiempo real' : 'Real-Time Practice & Recording Studio'}
             </span>
+            <h1
+              data-words
+              class="mt-4 type-monumental text-[clamp(3.2rem,8.4vw,6.6rem)] text-[var(--ink-bone)]"
+            >
+              {t.coverStudio.title}
+            </h1>
+            <p class="mt-6 text-base sm:text-lg leading-relaxed text-[var(--ink-silver)] max-w-[60ch]">
+              {t.coverStudio.caseStudy.intro}
+            </p>
+          </div>
+
+          <div class="lg:col-span-4 flex flex-wrap lg:justify-end gap-3">
             <a
               href={COVER_STUDIO.liveUrl}
               target="_blank"
               rel="noopener noreferrer"
               data-magnetic
-              data-cursor-label="Live App ↗"
-              class="pill-bone inline-flex items-center gap-2 px-4 py-1.5 font-mono-hud text-xs font-semibold uppercase tracking-[0.05em]"
+              data-cursor-label={isEs ? 'Abrir app' : 'Live app'}
+              class="pill-bone inline-flex items-center gap-2 px-5 py-3 text-xs sm:text-sm"
             >
               <span>{t.coverStudio.liveApp}</span>
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                <path d="M5 3h8v8M13 3L3 13" />
-              </svg>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              href="#interactive-demo"
+              class="pill-ghost inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm"
+            >
+              <span>{isEs ? 'Probar mezclador ↓' : 'Try live mixer ↓'}</span>
             </a>
             <a
               href={COVER_STUDIO.repoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              data-magnetic
-              data-cursor-label="GitHub ↗"
-              class="pill-ghost inline-flex items-center gap-2 px-4 py-1.5 font-mono-hud text-xs uppercase tracking-[0.05em]"
+              data-cursor-label="GitHub"
+              class="pill-ghost inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm"
             >
-              <span>{t.coverStudio.viewGithub}</span>
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                <path d="M5 3h8v8M13 3L3 13" />
-              </svg>
+              <span>{t.coverStudio.viewGithub} ↗</span>
             </a>
           </div>
         </div>
 
-        <h1
-          data-words
-          class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] leading-[0.98] text-[var(--ink-bone)]"
-        >
-          {t.coverStudio.title}
-        </h1>
-        <p class="mt-4 text-base sm:text-lg leading-relaxed text-[var(--ink-silver)] max-w-[68ch]">
-          {t.coverStudio.caseStudy.intro}
-        </p>
-
-        <dl class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[var(--border-hairline)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-hairline)] bg-[var(--bg-stage)]">
+        <!-- Floating Glass Telemetry Specs Strip -->
+        <dl class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {
             t.coverStudio.specs.map((spec) => (
-              <div class="p-5">
-                <dt class="font-mono-hud text-[0.7rem] uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+              <div class="rounded-2xl bg-[#0a0f18]/65 backdrop-blur-md border border-[rgba(242,244,247,0.08)] px-5 py-4 shadow-[inset_0_1px_0_rgba(242,244,247,0.06)]">
+                <dt class="font-mono-hud text-[0.68rem] uppercase tracking-[0.07em] text-[var(--ink-muted)]">
                   {spec.label}
                 </dt>
                 <dd class="mt-1.5 text-sm font-semibold text-[var(--ink-bone)]">
@@ -95,63 +128,109 @@ const clipsHref = localizedPath('/projects/clips', locale);
           }
         </dl>
 
-        <!-- Real Live Deployment Preview -->
-        <a
-          href={COVER_STUDIO.liveUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          data-cursor-label="Live App ↗"
-          class="group mt-8 block border border-[var(--border-hairline)] hover:border-[var(--accent-amber)] transition-colors bg-[var(--bg-stage)] overflow-hidden"
-        >
-          <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--border-subtle)] font-mono-hud text-[0.7rem] uppercase tracking-[0.05em] text-[var(--ink-silver)]">
-            <span class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[var(--accent-amber)]" aria-hidden="true" />
-              <span>cover-studio-xi.vercel.app</span>
-            </span>
-            <span class="text-[var(--accent-amber)] group-hover:underline">
-              {t.coverStudio.liveApp} ↗
-            </span>
-          </div>
-          <div class="overflow-hidden aspect-[16/10]">
-            <Image
-              src={coverLiveImg}
-              alt="Cover Studio live web app running with expo.mp3 pre-analyzed at 80.7 BPM in Fm"
-              class="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-              loading="eager"
-              decoding="async"
-            />
-          </div>
-        </a>
+        <!-- Floating Borderless 3D Tilt-Plate Stage Preview -->
+        <div class="relative mt-12 lg:mt-16" data-tilt-plate>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -inset-8 -z-10 opacity-80"
+            style="background: radial-gradient(60% 55% at 50% 50%, rgba(233, 180, 76, 0.14), rgba(242, 244, 247, 0.04) 48%, transparent 74%);"
+          ></div>
+          <a
+            href={COVER_STUDIO.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor-label={isEs ? 'Abrir app' : 'Open app'}
+            class="group block rounded-2xl sm:rounded-3xl overflow-hidden border border-[rgba(242,244,247,0.14)] hover:border-[var(--accent-amber)]/65 bg-[#06090f] shadow-[0_36px_110px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.12)] transition-all duration-500"
+          >
+            <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-[rgba(242,244,247,0.07)] bg-[#080c13]/85 font-mono-hud text-[0.72rem] text-[var(--ink-silver)]">
+              <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+                <span>cover-studio-xi.vercel.app</span>
+              </span>
+              <span class="text-[var(--accent-amber)] group-hover:translate-x-0.5 transition-transform">
+                {t.coverStudio.liveApp} ↗
+              </span>
+            </div>
+            <div class="overflow-hidden aspect-[16/10] bg-[#06090e]">
+              <Image
+                src={coverLiveImg}
+                alt="Cover Studio live web app running with expo.mp3 pre-analyzed at 80.7 BPM in Fm"
+                widths={[640, 960, 1280, 1600]}
+                sizes="(max-width: 1360px) 100vw, 1280px"
+                quality={85}
+                class="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.025]"
+                loading="eager"
+                decoding="async"
+              />
+            </div>
+          </a>
+        </div>
       </div>
     </header>
 
-    <!-- Live Interactive 4-Stem Practice Mixer -->
+    <!-- ===================================================================
+         LIVE INTERACTIVE 4-STEM PRACTICE MIXER WORKBENCH
+         =================================================================== -->
     <CoverStemDemo locale={locale} />
 
-    <!-- Warm Sand Modes Band -->
+    <!-- ===================================================================
+         ALABASTER DAYLIGHT BAND: 3 STUDIO MODES (Interactive Spotlight Invert)
+         =================================================================== -->
     <section
       aria-labelledby="cs-modes-heading"
-      class="bg-[var(--bg-sand)] text-[var(--ink-sand-primary)] border-b border-[var(--border-sand)]"
+      data-surface="light"
+      data-curtain
+      class="surface-sand scene-curtain relative z-[2]"
     >
-      <div data-reveal class="max-w-[1280px] mx-auto px-4 sm:px-8 py-14 lg:py-20">
-        <h2 id="cs-modes-heading" data-words class="text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] pb-4 border-b border-[var(--border-sand)]">
+      <div data-reveal class="max-w-[1360px] mx-auto px-5 sm:px-10 py-24 lg:py-32">
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6 border-b border-[var(--border-sand)]">
+          <span class="font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--accent-amber-on-sand)]">
+            02 · {isEs ? 'Flujo de trabajo' : 'Workflow modes'}
+          </span>
+          <span class="text-xs text-[var(--ink-sand-secondary)]">
+            Prepare · Play · Studio
+          </span>
+        </div>
+
+        <h2
+          id="cs-modes-heading"
+          data-words
+          class="mt-8 type-monumental text-[clamp(2.2rem,5vw,4rem)] text-[var(--ink-sand-primary)] max-w-[20ch]"
+        >
           {t.coverStudio.caseStudy.modesHeading}
         </h2>
 
-        <div class="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="mt-12 grid grid-cols-1 lg:grid-cols-3 gap-5">
           {
             t.coverStudio.modes.map((mode, i) => (
-              <div class="border border-[var(--border-sand)] bg-[var(--bg-sand-card)] p-6 flex flex-col justify-between gap-5">
-                <div>
-                  <h3 class="text-xl font-bold text-[var(--ink-sand-primary)]">
-                    <span class="font-mono-hud text-xs text-[var(--accent-amber-on-sand)] mr-2.5">0{i + 1}</span>
+              <div
+                data-spotlight
+                class="cap-cell group relative rounded-2xl p-7 sm:p-8 flex flex-col justify-between gap-6 overflow-hidden"
+              >
+                <div class="relative z-10">
+                  <div class="flex items-center justify-between gap-3">
+                    <span class="cap-num font-mono-hud text-xs font-semibold tracking-[0.06em] text-[var(--accent-amber-on-sand)]">
+                      0{i + 1}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      class="cap-badge w-8 h-8 rounded-full border border-[var(--border-sand-strong)] inline-flex items-center justify-center text-[var(--ink-sand-secondary)]"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+                        <path d="M4.5 11.5L11.5 4.5M6 4.5h5.5V10" />
+                      </svg>
+                    </span>
+                  </div>
+
+                  <h3 class="cap-title mt-6 type-monumental text-2xl sm:text-3xl text-[var(--ink-sand-primary)]">
                     {mode.label}
                   </h3>
-                  <p class="mt-3 text-sm leading-relaxed text-[var(--ink-sand-secondary)]">
+                  <p class="cap-desc mt-3.5 text-sm leading-relaxed text-[var(--ink-sand-secondary)]">
                     {mode.summary}
                   </p>
                 </div>
-                <p class="pt-3 border-t border-[var(--border-sand)] font-mono-hud text-xs text-[var(--ink-sand-primary)]">
+
+                <p class="cap-num relative z-10 pt-4 border-t border-current/12 font-mono-hud text-xs text-[var(--accent-amber-on-sand)]">
                   {mode.metric}
                 </p>
               </div>
@@ -161,72 +240,134 @@ const clipsHref = localizedPath('/projects/clips', locale);
       </div>
     </section>
 
-    <!-- Dark Architecture & Pipeline Band -->
-    <section aria-labelledby="cs-arch-heading" class="border-b border-[var(--border-subtle)]">
-      <div data-reveal class="max-w-[1280px] mx-auto px-4 sm:px-8 py-14 lg:py-20">
-        <h2 id="cs-arch-heading" data-words class="text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] text-[var(--ink-bone)] pb-4 border-b border-[var(--border-hairline)]">
+    <!-- ===================================================================
+         OBSIDIAN ARCHITECTURE & PIPELINE BAND
+         =================================================================== -->
+    <section
+      aria-labelledby="cs-arch-heading"
+      data-surface="dark"
+      data-curtain
+      class="surface-dark scene-curtain relative z-[3]"
+    >
+      <div data-reveal class="max-w-[1360px] mx-auto px-5 sm:px-10 py-24 lg:py-32">
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
+          <span class="font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--accent-amber)]">
+            03 · {isEs ? 'Arquitectura y motor' : 'Architecture & engine'}
+          </span>
+          <span class="font-mono-hud text-xs text-[var(--ink-muted)]">
+            Rust · ONNX DirectML · Web AudioWorklet
+          </span>
+        </div>
+
+        <h2
+          id="cs-arch-heading"
+          data-words
+          class="mt-8 type-monumental text-[clamp(2.2rem,5vw,4rem)] text-[var(--ink-bone)] max-w-[22ch]"
+        >
           {t.coverStudio.caseStudy.archHeading}
         </h2>
 
-        <div class="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="mt-12 grid grid-cols-1 lg:grid-cols-3 gap-5">
           {
             t.coverStudio.pipelineNodes.map((node, i) => (
-              <div data-spotlight class="border border-[var(--border-hairline)] bg-[var(--bg-stage)] p-6 flex flex-col justify-between gap-5">
+              <div
+                data-spotlight
+                class="rounded-2xl border border-[rgba(242,244,247,0.09)] hover:border-[var(--accent-amber)]/45 bg-[#0b1018]/75 backdrop-blur-md p-7 flex flex-col justify-between gap-6 transition-all duration-300 hover:-translate-y-1 shadow-[inset_0_1px_0_rgba(242,244,247,0.05)]"
+              >
                 <div>
-                  <h3 class="text-base font-bold leading-snug text-[var(--ink-bone)]">
-                    <span class="font-mono-hud text-xs text-[var(--accent-amber)] mr-2">0{i + 1}</span>
+                  <span class="font-mono-hud text-xs text-[var(--accent-amber)]">
+                    0{i + 1} · {node.label}
+                  </span>
+                  <h3 class="mt-3 text-xl font-bold leading-snug text-[var(--ink-bone)]">
                     {node.title}
                   </h3>
                   <p class="mt-3 text-sm leading-relaxed text-[var(--ink-silver)]">
                     {node.detail}
                   </p>
                 </div>
-                <p class="pt-3 border-t border-[var(--border-subtle)] font-mono-hud text-[0.72rem] text-[var(--ink-muted)]">
-                  <span class="text-[var(--accent-amber)]">{node.label}</span> · {node.modules.join(' · ')}
-                </p>
+                <div class="pt-4 border-t border-[rgba(242,244,247,0.07)] flex flex-wrap gap-1.5">
+                  {
+                    node.modules.map((mod) => (
+                      <span class="px-2.5 py-0.5 rounded-full border border-[rgba(242,244,247,0.09)] bg-[rgba(242,244,247,0.03)] font-mono-hud text-[0.68rem] text-[var(--ink-silver)]">
+                        {mod}
+                      </span>
+                    ))
+                  }
+                </div>
               </div>
             ))
           }
         </div>
 
-        <div class="mt-10 pt-8 border-t border-[var(--border-hairline)] grid grid-cols-1 md:grid-cols-2 gap-8 text-sm text-[var(--ink-silver)]">
-          <div>
-            <h3 class="font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--ink-bone)] mb-3">
+        <div class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="rounded-2xl border border-[rgba(242,244,247,0.08)] bg-[#090d14]/80 p-6 sm:p-8">
+            <h3 class="font-mono-hud text-xs uppercase tracking-[0.07em] text-[var(--accent-amber)] mb-4">
               {t.coverStudio.caseStudy.repoTopologyHeading}
             </h3>
-            <ul class="space-y-2 font-mono-hud text-xs">
+            <ul class="space-y-3 font-mono-hud text-xs text-[var(--ink-silver)]">
               {
                 t.coverStudio.caseStudy.repoTopology.map((item) => (
-                  <li>
-                    <span class="text-[var(--ink-bone)]">{item.dir}</span> — {item.desc}
+                  <li class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2.5">
+                    <span class="text-[var(--ink-bone)] font-semibold shrink-0">{item.dir}</span>
+                    <span class="opacity-45 hidden sm:inline">—</span>
+                    <span>{item.desc}</span>
                   </li>
                 ))
               }
             </ul>
           </div>
-          <div>
-            <h3 class="font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--ink-bone)] mb-3">
-              {t.coverStudio.caseStudy.hardwareHeading}
-            </h3>
-            <p class="leading-relaxed">{t.coverStudio.caseStudy.hardwareBody}</p>
+
+          <div class="rounded-2xl border border-[rgba(242,244,247,0.08)] bg-[#090d14]/80 p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <h3 class="font-mono-hud text-xs uppercase tracking-[0.07em] text-[var(--accent-amber)] mb-4">
+                {t.coverStudio.caseStudy.hardwareHeading}
+              </h3>
+              <p class="text-sm sm:text-base leading-relaxed text-[var(--ink-silver)]">
+                {t.coverStudio.caseStudy.hardwareBody}
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-[rgba(242,244,247,0.07)] flex items-center gap-2 font-mono-hud text-xs text-[var(--ink-muted)]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+              <span>Zero cloud APIs · Local GPU DirectML · Lock-free ring buffers</span>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Verification & Navigation -->
-    <section aria-labelledby="cs-tests-heading">
-      <div data-reveal class="max-w-[1280px] mx-auto px-4 sm:px-8 py-14 lg:py-20">
-        <h2 id="cs-tests-heading" data-words class="text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] text-[var(--ink-bone)] pb-4 border-b border-[var(--border-hairline)]">
+    <!-- ===================================================================
+         VERIFICATION MATRIX & NEXT CASE STUDY PORTAL
+         =================================================================== -->
+    <section
+      aria-labelledby="cs-tests-heading"
+      data-surface="dark"
+      class="surface-dark relative z-[4] pb-28 sm:pb-36"
+    >
+      <div data-reveal class="max-w-[1360px] mx-auto px-5 sm:px-10 pt-8 pb-10">
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
+          <span class="font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--accent-amber)]">
+            04 · {isEs ? 'Verificación automatizada' : 'Automated verification'}
+          </span>
+          <span class="font-mono-hud text-xs text-[var(--signal-live)]">
+            Rust · Python · Vitest
+          </span>
+        </div>
+
+        <h2
+          id="cs-tests-heading"
+          data-words
+          class="mt-8 type-monumental text-[clamp(2rem,4.5vw,3.4rem)] text-[var(--ink-bone)]"
+        >
           {t.coverStudio.caseStudy.testsHeading}
         </h2>
 
-        <div class="mt-8 border border-[var(--border-hairline)] bg-[var(--bg-stage)] divide-y divide-[var(--border-subtle)]">
+        <div class="mt-8 rounded-2xl overflow-hidden border border-[rgba(242,244,247,0.08)] bg-[#0a0e16]/75 backdrop-blur-md divide-y divide-[rgba(242,244,247,0.06)]">
           {
             t.coverStudio.caseStudy.testRows.map((row) => (
-              <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-3 items-baseline">
-                <div class="lg:col-span-3 font-mono-hud text-xs font-semibold text-[var(--ink-bone)]">
-                  {row.runtime}
+              <div class="p-5 sm:px-7 grid grid-cols-1 lg:grid-cols-12 gap-3 items-baseline hover:bg-[rgba(242,244,247,0.02)] transition-colors">
+                <div class="lg:col-span-3 inline-flex items-center gap-2 font-mono-hud text-xs font-semibold text-[var(--ink-bone)]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+                  <span>{row.runtime}</span>
                 </div>
                 <div class="lg:col-span-5 font-mono-hud text-xs text-[var(--accent-amber)] break-all">
                   <code>{row.command}</code>
@@ -239,29 +380,172 @@ const clipsHref = localizedPath('/projects/clips', locale);
           }
         </div>
 
-        <nav
-          aria-label="Case study navigation"
-          class="mt-12 pt-6 border-t border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
-          <a
-            href={homeHref}
-            class="font-mono-hud text-xs uppercase tracking-[0.05em] text-[var(--ink-silver)] hover:text-[var(--ink-bone)]"
-          >
-            {t.nav.backToStage}
-          </a>
-
+        <!-- Immersive Next Case Study Portal Banner -->
+        <nav aria-label="Case study navigation" class="mt-14">
           <a
             href={clipsHref}
-            data-magnetic
-            class="pill-bone inline-flex items-center justify-center gap-2.5 px-6 py-3 font-mono-hud text-xs font-semibold uppercase tracking-[0.05em]"
+            data-cursor-label={isEs ? 'Siguiente' : 'Next'}
+            class="group relative block rounded-3xl overflow-hidden border border-[rgba(242,244,247,0.1)] hover:border-[var(--accent-amber)]/60 bg-[#0b1018]/80 p-8 sm:p-12 transition-all duration-500 hover:-translate-y-1"
           >
-            <span>{t.coverStudio.caseStudy.nextLabel}</span>
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-              <path d="M3 8h10M9 4l4 4-4 4" />
-            </svg>
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+              style="background: radial-gradient(60% 80% at 85% 50%, rgba(233, 180, 76, 0.14), transparent 72%);"
+            ></div>
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+              <div>
+                <span class="font-mono-hud text-xs uppercase tracking-[0.07em] text-[var(--accent-amber)]">
+                  {isEs ? 'Siguiente caso de estudio' : 'Next case study'}
+                </span>
+                <p class="mt-2 type-monumental text-3xl sm:text-5xl text-[var(--ink-bone)] group-hover:text-[var(--accent-amber-soft)] transition-colors">
+                  {t.coverStudio.caseStudy.nextLabel}
+                </p>
+              </div>
+              <span class="w-14 h-14 rounded-full border border-[rgba(242,244,247,0.2)] group-hover:border-[var(--accent-amber)] group-hover:bg-[var(--accent-amber)] group-hover:text-[#080b10] inline-flex items-center justify-center text-[var(--ink-bone)] transition-all duration-300 shrink-0">
+                <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M3 8h10M9 4l4 4-4 4" />
+                </svg>
+              </span>
+            </div>
           </a>
+
+          <div class="mt-6 flex justify-start">
+            <a
+              href={homeHref}
+              class="inline-flex items-center gap-2 font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path d="M13 8H3M7 4L3 8l4 4" />
+              </svg>
+              <span>{t.nav.backToStage}</span>
+            </a>
+          </div>
         </nav>
       </div>
     </section>
   </article>
 </CinemaLayout>
+
+<script>
+  let cleanupCsWave: (() => void) | null = null;
+
+  const initCsHeroWave = () => {
+    cleanupCsWave?.();
+    cleanupCsWave = null;
+
+    const canvas = document.getElementById('cs-hero-wave') as HTMLCanvasElement | null;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let w = 1;
+    let h = 1;
+    let ptrX = 0.5;
+    let ptrY = 0.35;
+    let smoothX = 0.5;
+    let smoothY = 0.35;
+    let inView = true;
+    let rafId = 0;
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      w = Math.max(1, rect.width);
+      h = Math.max(1, rect.height);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+
+    const onMove = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.height <= 0) return;
+      ptrX = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      ptrY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    };
+
+    const strings = 6;
+    const draw = (now: number) => {
+      rafId = 0;
+      const t = now * 0.001;
+      smoothX += (ptrX - smoothX) * 0.06;
+      smoothY += (ptrY - smoothY) * 0.06;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Draw 6 delicate acoustic guitar harmonic strings across the upper hero space
+      const baseTop = h * 0.14;
+      const spanH = h * 0.36;
+      const steps = w < 640 ? 48 : 88;
+
+      for (let s = 0; s < strings; s++) {
+        const frac = s / (strings - 1);
+        const y0 = baseTop + frac * spanH;
+        const isAmber = s === 1 || s === 4;
+        const proximity = Math.exp(-Math.pow((smoothY - (y0 / h)) * 5.2, 2));
+        const amp = (4.5 + s * 1.1) + proximity * 14;
+
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          const x = u * w;
+          const env = Math.sin(u * Math.PI);
+          const pluck = Math.exp(-Math.pow((u - smoothX) * 4.5, 2)) * proximity * 12;
+          const wave =
+            Math.sin(u * (5.0 + s * 0.9) - t * (0.75 + s * 0.12) + s * 1.1) * amp * env +
+            Math.sin(u * 13.0 + t * 1.4) * pluck * env;
+          const y = y0 + wave;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+
+        ctx.strokeStyle = isAmber
+          ? `rgba(233, 180, 76, ${(0.11 + proximity * 0.16).toFixed(3)})`
+          : `rgba(242, 244, 247, ${(0.06 + proximity * 0.1).toFixed(3)})`;
+        ctx.lineWidth = isAmber ? 1.15 : 0.85;
+        ctx.stroke();
+      }
+
+      if (!reducedMotion && inView) {
+        rafId = requestAnimationFrame(draw);
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        inView = Boolean(entries[0]?.isIntersecting);
+        if (inView && !reducedMotion && !rafId) {
+          rafId = requestAnimationFrame(draw);
+        }
+      },
+      { threshold: 0.02 }
+    );
+    io.observe(canvas);
+    window.addEventListener('pointermove', onMove, { passive: true });
+
+    if (reducedMotion) {
+      draw(0);
+    } else {
+      rafId = requestAnimationFrame(draw);
+    }
+
+    cleanupCsWave = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      ro.disconnect();
+      io.disconnect();
+      window.removeEventListener('pointermove', onMove);
+    };
+  };
+
+  if (document.readyState !== 'loading') initCsHeroWave();
+  document.addEventListener('astro:page-load', initCsHeroWave);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupCsWave?.();
+    cleanupCsWave = null;
+  });
+</script>

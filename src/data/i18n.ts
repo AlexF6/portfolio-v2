@@ -188,7 +188,7 @@ export interface LocalizedContent {
       tag: string;
       headline: string;
       body: string;
-      shape: 'ring' | 'globe' | 'cover-studio' | 'clips' | 'planets' | 'experience' | 'monolith' | 'contact';
+      shape: 'ring' | 'globe' | 'cover-studio' | 'clips' | 'hourglass' | 'planets' | 'experience' | 'monolith' | 'contact';
       actionType?: 'pulse' | 'cover-studio' | 'clips' | 'planets' | 'shatter' | 'finish';
       actionLabel?: string;
     }[];
@@ -663,7 +663,7 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
           tag: 'LOCAL COMPUTER VISION · CLIPS',
           headline: 'And video at ~8× realtime.',
           body: '100% local whisper.cpp Vulkan GPU acceleration on AMD RX 6600 plus YuNet ONNX speaker tracking across 9:16, 4:5, and 1:1.',
-          shape: 'clips',
+          shape: 'hourglass',
           actionType: 'clips',
           actionLabel: 'Open Clips Case Study',
         },
@@ -1184,7 +1184,7 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
           tag: 'VISIÓN LOCAL · CLIPS',
           headline: 'Y vídeo a ~8× tiempo real.',
           body: 'whisper.cpp con Vulkan en AMD RX 6600 100 % local más seguimiento facial YuNet ONNX en 9:16, 4:5 y 1:1.',
-          shape: 'clips',
+          shape: 'hourglass',
           actionType: 'clips',
           actionLabel: 'Abrir caso de estudio Clips',
         },

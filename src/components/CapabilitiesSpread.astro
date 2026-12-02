@@ -45,7 +45,7 @@ const isEs = locale === 'es';
          =================================================================== -->
     <div
       id="cap-particle-stage"
-      class="relative mt-10 py-6 sm:py-8 select-none cursor-crosshair overflow-visible"
+      class="relative mt-10 py-6 sm:py-8 select-none cursor-default overflow-visible"
     >
       <!-- Base Layer: Editorial Mixed-Weight Statement on Alabaster -->
       <h2
@@ -305,8 +305,6 @@ const isEs = locale === 'es';
     let targetY = stageH * 0.5;
     let cx = targetX;
     let cy = targetY;
-    let lagX = targetX;
-    let lagY = targetY;
     let rotA = 0;
     let rotB = 0;
     let cloudAlpha = 0;
@@ -329,8 +327,6 @@ const isEs = locale === 'es';
     const seedAt = (sx: number, sy: number) => {
       const ox = sx + padLeft;
       const oy = sy + padTop;
-      lagX = sx;
-      lagY = sy;
       for (let i = 0; i < COUNT; i++) {
         const a = pAngle[i];
         const r = pRad[i] * MAX_R * 1.15;
@@ -365,14 +361,11 @@ const isEs = locale === 'es';
       const targetR = wantVisible ? MAX_R : MAX_R * 1.07;
 
       const followEase = 1 - Math.exp(-dt * 9.0);
-      const lagEase = 1 - Math.exp(-dt * 5.6);
       const alphaEase = 1 - Math.exp(-dt * (wantVisible ? 10.0 : 13.0));
       const radEase = 1 - Math.exp(-dt * (wantVisible ? 11.0 : 9.5));
 
       cx += (targetX - cx) * followEase;
       cy += (targetY - cy) * followEase;
-      lagX += (cx - lagX) * lagEase;
-      lagY += (cy - lagY) * lagEase;
       cloudAlpha += (targetAlpha - cloudAlpha) * alphaEase;
       curR += (targetR - curR) * radEase;
       rotA += dt * 0.015;
@@ -387,20 +380,18 @@ const isEs = locale === 'es';
       if (cloudAlpha > 0.008) {
         const originX = cx + padLeft;
         const originY = cy + padTop;
-        const lagOriginX = lagX + padLeft;
-        const lagOriginY = lagY + padTop;
         const disperseScale = wantVisible ? 1 : 1 + (1 - cloudAlpha) * 0.09;
         const spriteScale = (curR / MAX_R) * disperseScale;
         const stepScale = dt * 60;
 
         // Track dirty bounding box for next frame's minimal clearRect
         const padBound = Math.ceil(SPRITE_HALF * spriteScale) + 28;
-        let minX = Math.min(originX, lagOriginX) - padBound;
-        let minY = Math.min(originY, lagOriginY) - padBound;
-        let maxX = Math.max(originX, lagOriginX) + padBound;
-        let maxY = Math.max(originY, lagOriginY) + padBound;
+        let minX = originX - padBound;
+        let minY = originY - padBound;
+        let maxX = originX + padBound;
+        let maxY = originY + padBound;
 
-        // 1. Draw counter-rotating pure-stipple particle sprites (11,600+ real dots in 2 GPU blits!)
+        // 1. Draw counter-rotating pure-stipple particle sprites locked to the same center (no double-circle ghosting)
         ctx.save();
         ctx.globalAlpha = cloudAlpha;
         ctx.translate(originX, originY);
@@ -411,7 +402,7 @@ const isEs = locale === 'es';
 
         ctx.save();
         ctx.globalAlpha = cloudAlpha * 0.92;
-        ctx.translate(lagOriginX, lagOriginY);
+        ctx.translate(originX, originY);
         ctx.rotate(rotB);
         ctx.scale(spriteScale, spriteScale);
         ctx.drawImage(spriteB, -SPRITE_HALF, -SPRITE_HALF, SPRITE_SIZE, SPRITE_SIZE);
@@ -585,6 +576,8 @@ const isEs = locale === 'es';
   };
 
   const scheduleCapPortal = () => {
+    cleanupPortal?.();
+    cleanupPortal = null;
     const stage = document.getElementById('cap-particle-stage');
     if (!stage) return;
     let mounted = false;

@@ -507,7 +507,8 @@ function mountStippledMarquee(canvas: HTMLCanvasElement, reducedMotion: boolean)
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
 
-  const phrase = canvas.getAttribute('data-phrase') || 'ALEXSANDER • GONZÁLEZ • ';
+  const desktopPhrase = canvas.getAttribute('data-phrase') || 'ALEXSANDER • GONZÁLEZ • ';
+  const mobilePhrase = canvas.getAttribute('data-phrase-mobile') || 'ALEX • ';
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   let w = window.innerWidth;
   let h = 156;
@@ -541,12 +542,13 @@ function mountStippledMarquee(canvas: HTMLCanvasElement, reducedMotion: boolean)
     canvas.style.height = `${h}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    const activePhrase = w < 768 ? mobilePhrase : desktopPhrase;
     const fontSize = Math.round(h * 0.86);
     const off = document.createElement('canvas');
     const measureCtx = off.getContext('2d');
     if (!measureCtx) return;
     measureCtx.font = `900 ${fontSize}px Archivo, "Archivo Variable", system-ui, sans-serif`;
-    tileW = Math.ceil(measureCtx.measureText(phrase).width) + 24;
+    tileW = Math.ceil(measureCtx.measureText(activePhrase).width) + 24;
 
     off.width = tileW;
     off.height = h;
@@ -555,7 +557,7 @@ function mountStippledMarquee(canvas: HTMLCanvasElement, reducedMotion: boolean)
     octx.font = `900 ${fontSize}px Archivo, "Archivo Variable", system-ui, sans-serif`;
     octx.fillStyle = '#fff';
     octx.textBaseline = 'middle';
-    octx.fillText(phrase, 8, h * 0.54);
+    octx.fillText(activePhrase, 8, h * 0.54);
 
     const data = octx.getImageData(0, 0, tileW, h).data;
     const step = w < 640 ? 4 : 5;

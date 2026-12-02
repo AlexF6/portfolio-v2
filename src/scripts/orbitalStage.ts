@@ -4,8 +4,10 @@ export type MorphTarget =
   | 'ring'
   | 'orbital'
   | 'globe'
+  | 'silicon'
   | 'cover-studio'
   | 'clips'
+  | 'hourglass'
   | 'planets'
   | 'web-craft'
   | 'cube'
@@ -86,35 +88,61 @@ const TARGET_CONFIG: Record<MorphTarget, TargetConfig> = {
     scale: 0.88,
     alpha: 0.84,
   },
+  silicon: {
+    shiftX: 0.27,
+    camZ: 7.4,
+    camY: 0.04,
+    wireOpacity: 0.0,
+    amberBoost: 0.9,
+    spinSpeed: 0.16,
+    baseRotX: 0.62,
+    baseRotY: 0.55,
+    baseRotZ: -0.14,
+    scale: 0.92,
+    alpha: 0.88,
+  },
   'cover-studio': {
-    shiftX: 0.26,
-    camZ: 8.1,
+    shiftX: 0.34,
+    camZ: 9.2,
     camY: -0.04,
     wireOpacity: 0.0,
-    amberBoost: 0.88,
+    amberBoost: 0.82,
     spinSpeed: 0.14,
     baseRotX: 0.44,
     baseRotY: 0.0,
     baseRotZ: -0.24,
-    scale: 0.88,
-    alpha: 0.88,
+    scale: 0.8,
+    alpha: 0.32,
   },
   clips: {
-    shiftX: -0.28,
-    camZ: 8.3,
+    shiftX: -0.34,
+    camZ: 9.1,
     camY: 0.02,
     wireOpacity: 0.0,
-    amberBoost: 0.94,
+    amberBoost: 0.88,
     spinSpeed: 0.0,
     baseRotX: 0.14,
     baseRotY: 0.26,
     baseRotZ: 0.0,
-    scale: 0.82,
-    alpha: 0.56,
+    scale: 0.78,
+    alpha: 0.28,
+  },
+  hourglass: {
+    shiftX: 0.22,
+    camZ: 8.0,
+    camY: 0.0,
+    wireOpacity: 0.0,
+    amberBoost: 0.96,
+    spinSpeed: 0.14,
+    baseRotX: 0.14,
+    baseRotY: 0.22,
+    baseRotZ: -0.06,
+    scale: 0.8,
+    alpha: 0.95,
   },
   planets: {
-    shiftX: 0.2,
-    camZ: 7.4,
+    shiftX: 0.22,
+    camZ: 7.6,
     camY: 0.05,
     wireOpacity: 0.0,
     amberBoost: 0.85,
@@ -122,34 +150,34 @@ const TARGET_CONFIG: Record<MorphTarget, TargetConfig> = {
     baseRotX: 0.38,
     baseRotY: -0.2,
     baseRotZ: 0.14,
-    scale: 1.02,
-    alpha: 0.94,
+    scale: 0.98,
+    alpha: 0.78,
   },
   'web-craft': {
     shiftX: 0.0,
-    camZ: 8.8,
+    camZ: 9.2,
     camY: -0.04,
     wireOpacity: 0.0,
-    amberBoost: 0.72,
+    amberBoost: 0.68,
     spinSpeed: 0.11,
     baseRotX: 0.28,
     baseRotY: -0.18,
     baseRotZ: 0.1,
-    scale: 0.82,
-    alpha: 0.28,
+    scale: 0.8,
+    alpha: 0.2,
   },
   cube: {
-    shiftX: 0.3,
-    camZ: 7.5,
+    shiftX: 0.34,
+    camZ: 8.4,
     camY: 0.18,
     wireOpacity: 0.0,
-    amberBoost: 0.78,
+    amberBoost: 0.74,
     spinSpeed: 0.14,
     baseRotX: 0.42,
     baseRotY: 0.65,
     baseRotZ: 0.14,
-    scale: 0.86,
-    alpha: 0.48,
+    scale: 0.82,
+    alpha: 0.34,
   },
   experience: {
     shiftX: -0.26,
@@ -179,16 +207,16 @@ const TARGET_CONFIG: Record<MorphTarget, TargetConfig> = {
   },
   contact: {
     shiftX: 0.0,
-    camZ: 6.9,
+    camZ: 7.6,
     camY: -0.35,
     wireOpacity: 0.0,
-    amberBoost: 0.85,
+    amberBoost: 0.82,
     spinSpeed: 0.02,
     baseRotX: 0.0,
     baseRotY: 0.0,
     baseRotZ: 0.0,
-    scale: 1.06,
-    alpha: 0.94,
+    scale: 1.0,
+    alpha: 0.44,
   },
 };
 
@@ -199,30 +227,33 @@ const SHARED_DEFORM_GLSL = `
     vec2 ptrVel,
     float ptrActive,
     float time,
-    float scrollVel
+    float scrollVel,
+    float textMode
   ) {
     vec3 pos = basePos;
 
-    // Ultra-calm, slow organic breathing
-    float breath = sin(time * 0.28 + basePos.x * 1.15 + basePos.y * 0.9) * 0.032;
-    float curl = cos(time * 0.22 + basePos.z * 1.4 - basePos.x * 0.8) * 0.016;
+    // Ultra-calm, slow organic breathing (attenuated in textMode so letters stay crisp)
+    float breath = sin(time * 0.28 + basePos.x * 1.15 + basePos.y * 0.9) * mix(0.032, 0.008, textMode);
+    float curl = cos(time * 0.22 + basePos.z * 1.4 - basePos.x * 0.8) * mix(0.016, 0.005, textMode);
     pos += normalize(basePos + vec3(0.0001)) * breath;
     pos.y += curl;
 
-    // Tactile elastic magnetic deformation around 3D local-space pointer (alive & sculpted without tearing silhouettes)
+    // Tactile elastic magnetic deformation around 3D local-space pointer
+    // In textMode (contact wordmark), radius tightens to a delicate local pocket like the footer marquee
     vec3 delta = pos - ptrLocal;
     float dist = length(delta);
     float velMag = clamp(length(ptrVel) * 1.85, 0.0, 1.15);
 
-    float influence = exp(-dist * dist * 0.56) * ptrActive;
-    float rippleWave = sin(dist * 3.5 - time * 3.5) * exp(-dist * 0.85) * ptrActive;
+    float falloff = mix(0.56, 3.6, textMode);
+    float influence = exp(-dist * dist * falloff) * ptrActive;
+    float rippleWave = sin(dist * 3.5 - time * 3.5) * exp(-dist * mix(0.85, 2.4, textMode)) * ptrActive;
 
     vec3 pushDir = normalize(delta + vec3(0.0001));
-    float pushStrength = (0.34 + velMag * 0.22) * influence;
+    float pushStrength = (mix(0.34, 0.14, textMode) + velMag * mix(0.22, 0.08, textMode)) * influence;
     pos += pushDir * pushStrength;
 
-    pos.xy += ptrVel * (0.28 * influence);
-    pos.z += (0.26 * influence) + rippleWave * (0.09 + velMag * 0.06);
+    pos.xy += ptrVel * (mix(0.28, 0.09, textMode) * influence);
+    pos.z += (mix(0.26, 0.08, textMode) * influence) + rippleWave * (mix(0.09, 0.02, textMode) + velMag * mix(0.06, 0.015, textMode));
 
     // Subtle rigid vertical parallax lag on scroll (never bends or distorts sculpture geometry)
     float sLag = clamp(scrollVel, -1.2, 1.2);
@@ -252,13 +283,14 @@ const WIRE_VERTEX_SHADER = `
       uPointerVel,
       uPointerActive,
       uTime,
-      uScrollVel
+      uScrollVel,
+      0.0
     );
     float audioCrest = exp(-(position.x * position.x) / 4.2) * uAudioEnergy;
-    deformed.y += audioCrest * (0.65 + 0.35 * sin(position.x * 3.4 - uTime * 4.2 + position.z * 1.6));
+    deformed.y += audioCrest * (0.14 + 0.08 * sin(position.x * 2.2 - uTime * 2.1 + position.z * 1.2));
 
     float d = length(position - uPointerLocal);
-    vInfluence = clamp(exp(-d * d * 0.32) * uPointerActive + audioCrest * 0.7, 0.0, 1.0);
+    vInfluence = clamp(exp(-d * d * 0.32) * uPointerActive + audioCrest * 0.35, 0.0, 1.0);
 
     vec4 mvPos = modelViewMatrix * vec4(deformed, 1.0);
     vDepth = 1.0 - clamp((-mvPos.z - 2.5) / 8.5, 0.0, 1.0);
@@ -297,6 +329,8 @@ const POINT_VERTEX_SHADER = `
   uniform float uScrollVel;
   uniform float uShockwave;
   uniform float uAudioEnergy;
+  uniform float uHourglassFlow;
+  uniform float uTextMode;
 
   attribute vec3 aTarget;
   attribute float aSeed;
@@ -327,21 +361,36 @@ const POINT_VERTEX_SHADER = `
     float drift = sin(uTime * 0.34 + aSeed * 6.2831) * 0.016;
     blended += normalize(blended + vec3(0.0001)) * drift;
 
+    // Zero-cost GPU sand-stream animation when displaying the hourglass sculpture
+    float streamMask = 0.0;
+    if (uHourglassFlow > 0.001) {
+      float radXZ = length(blended.xz);
+      streamMask =
+        (1.0 - smoothstep(0.055, 0.105, radXZ)) *
+        smoothstep(-1.24, -1.06, blended.y) *
+        (1.0 - smoothstep(0.18, 0.34, blended.y));
+      if (streamMask > 0.001) {
+        float fall = fract((0.28 - blended.y) / 1.48 + uTime * 0.62 + aSeed * 0.14);
+        blended.y = mix(blended.y, 0.28 - fall * 1.48, uHourglassFlow * streamMask);
+      }
+    }
+
     vec3 pos = computeFluidDeform(
       blended,
       uPointerLocal,
       uPointerVel,
       uPointerActive,
       uTime,
-      uScrollVel
+      uScrollVel,
+      uTextMode
     );
 
     vec3 delta = blended - uPointerLocal;
     float dist = length(delta);
-    float inf = exp(-dist * dist * 0.56) * uPointerActive;
-    pos += normalize(delta + vec3(0.0001)) * (inf * 0.14 * (0.45 + aSeed));
-    float audioLift = exp(-(blended.x * blended.x) / 4.2) * uAudioEnergy;
-    pos.y += audioLift * (0.65 + 0.35 * sin(blended.x * 3.4 - uTime * 4.2 + blended.z * 1.6));
+    float inf = exp(-dist * dist * mix(0.56, 3.6, uTextMode)) * uPointerActive;
+    pos += normalize(delta + vec3(0.0001)) * (inf * mix(0.14, 0.05, uTextMode) * (0.45 + aSeed));
+    float audioLift = exp(-(blended.x * blended.x) / 4.2) * uAudioEnergy * (1.0 - uTextMode);
+    pos.y += audioLift * (0.14 + 0.08 * sin(blended.x * 2.2 - uTime * 2.1 + blended.z * 1.2));
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
@@ -426,7 +475,9 @@ const DUST_FRAGMENT_SHADER = `
 
 function buildNameFormation(count: number): Float32Array {
   const out = new Float32Array(count * 3);
-  const w = 680;
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  const word = isMobile ? 'ALEX' : 'ALEXSANDER';
+  const w = isMobile ? 340 : 680;
   const h = 150;
   const off = document.createElement('canvas');
   off.width = w;
@@ -438,10 +489,10 @@ function buildNameFormation(count: number): Float32Array {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#fff';
-    ctx.font = '800 88px "Archivo Variable", Archivo, sans-serif';
+    ctx.font = `800 ${isMobile ? 96 : 88}px "Archivo Variable", Archivo, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('ALEXSANDER', w / 2, h / 2);
+    ctx.fillText(word, w / 2, h / 2);
 
     const data = ctx.getImageData(0, 0, w, h).data;
     for (let y = 0; y < h; y += 2) {
@@ -458,20 +509,22 @@ function buildNameFormation(count: number): Float32Array {
     for (let i = 0; i < count; i++) {
       const i3 = i * 3;
       const t = (i / count) * 2 - 1;
-      out[i3] = t * 3.6;
+      out[i3] = t * (isMobile ? 1.8 : 3.6);
       out[i3 + 1] = Math.sin(t * Math.PI * 3) * 0.55;
       out[i3 + 2] = (((i * 11.3) % 1) - 0.5) * 0.35;
     }
     return out;
   }
 
+  const spanX = isMobile ? 3.05 : 7.2;
+  const spanY = isMobile ? 1.42 : 1.65;
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
     const pick = Math.floor(((i * 0.61803398875) % 1) * totalSamples);
     const px = sampled[pick * 2];
     const py = sampled[pick * 2 + 1];
-    out[i3] = ((px / w) - 0.5) * 7.2;
-    out[i3 + 1] = (0.5 - py / h) * 1.65 + 0.55;
+    out[i3] = ((px / w) - 0.5) * spanX;
+    out[i3 + 1] = (0.5 - py / h) * spanY + 0.55;
     out[i3 + 2] = (((i * 17.3) % 1) - 0.5) * 0.3;
   }
 
@@ -645,6 +698,151 @@ function buildFormation(target: MorphTarget, count: number, shape: HeroShape): F
       for (let i = 0; i < count; i++) {
         const jitter = (((i * 19.7) % 1) - 0.5) * 0.14;
         fill(i, jitter, out, i * 3);
+      }
+      return out;
+    }
+
+    case 'silicon': {
+      // Dedicated 3D Silicon GPU Die + Compute-Unit Core Grid + Circuit Trace Bus + Floating Neural Core
+      const pkgHalf = 1.68;
+      const pkgH = 0.16;
+      const dieHalf = 0.82;
+      const dieTop = 0.36;
+      const tracesPerSide = 11;
+
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const sA = hash01(i * 12.9898 + 1.2345);
+        const sB = hash01(i * 78.233 + 6.7891);
+        const sC = hash01(i * 39.425 + 11.3579);
+
+        if (i < count * 0.24) {
+          // 1. Machined outer silicon package substrate (crisp 3D rectangular prism edges + corner notches)
+          const edge = i % 12;
+          const tE = sA * 2 - 1;
+          let x = 0;
+          let y = 0;
+          let z = 0;
+          if (edge < 4) {
+            const topY = edge < 2 ? pkgH : -pkgH;
+            const side = edge % 2 === 0 ? 1 : -1;
+            x = tE * pkgHalf;
+            y = topY;
+            z = side * pkgHalf;
+          } else if (edge < 8) {
+            const topY = edge < 6 ? pkgH : -pkgH;
+            const side = edge % 2 === 0 ? 1 : -1;
+            x = side * pkgHalf;
+            y = topY;
+            z = tE * pkgHalf;
+          } else {
+            const sx = edge === 8 || edge === 10 ? 1 : -1;
+            const sz = edge === 8 || edge === 9 ? 1 : -1;
+            x = sx * pkgHalf;
+            y = tE * pkgH;
+            z = sz * pkgHalf;
+          }
+          out[i3] = x + (sB - 0.5) * 0.035;
+          out[i3 + 1] = y + (sC - 0.5) * 0.025;
+          out[i3 + 2] = z + (sB - 0.5) * 0.035;
+        } else if (i < count * 0.58) {
+          // 2. Elevated central silicon GPU compute die with etched 4x4 CU micro-grid
+          if (i < count * 0.42) {
+            // Crisp die wireframe & vertical walls
+            const edge = i % 12;
+            const tE = sA * 2 - 1;
+            const y0 = pkgH;
+            const y1 = dieTop;
+            let x = 0;
+            let y = 0;
+            let z = 0;
+            if (edge < 4) {
+              const py = edge < 2 ? y1 : y0;
+              const side = edge % 2 === 0 ? 1 : -1;
+              x = tE * dieHalf;
+              y = py;
+              z = side * dieHalf;
+            } else if (edge < 8) {
+              const py = edge < 6 ? y1 : y0;
+              const side = edge % 2 === 0 ? 1 : -1;
+              x = side * dieHalf;
+              y = py;
+              z = tE * dieHalf;
+            } else {
+              const sx = edge === 8 || edge === 10 ? 1 : -1;
+              const sz = edge === 8 || edge === 9 ? 1 : -1;
+              x = sx * dieHalf;
+              y = y0 + sA * (y1 - y0);
+              z = sz * dieHalf;
+            }
+            out[i3] = x + (sB - 0.5) * 0.028;
+            out[i3 + 1] = y + (sC - 0.5) * 0.02;
+            out[i3 + 2] = z + (sB - 0.5) * 0.028;
+          } else {
+            // 4x4 Compute-Unit (CU) top-surface die lattice
+            const lineIdx = i % 10;
+            const isX = lineIdx < 5;
+            const slot = ((lineIdx % 5) / 4) * 2 - 1;
+            const span = (sA * 2 - 1) * (dieHalf * 0.92);
+            const pos = slot * (dieHalf * 0.78);
+            out[i3] = (isX ? span : pos) + (sB - 0.5) * 0.022;
+            out[i3 + 1] = dieTop + (sC - 0.5) * 0.018;
+            out[i3 + 2] = (isX ? pos : span) + (sB - 0.5) * 0.022;
+          }
+        } else if (i < count * 0.82) {
+          // 3. Radial rectilinear PCB circuit traces & perimeter contact pins on all 4 sides
+          const side = i % 4;
+          const traceIdx = Math.floor(sB * tracesPerSide);
+          const u = ((traceIdx + 0.5) / tracesPerSide) * 2 - 1;
+          const along = dieHalf + 0.06 + sA * (pkgHalf - dieHalf - 0.04);
+          // Slight outward fan for natural silicon-package routing
+          const lateral = u * (dieHalf * 0.82 + (along - dieHalf) * 0.62);
+          const pinDrop = sA > 0.92 ? -0.14 * ((sA - 0.92) / 0.08) : 0;
+          let x = 0;
+          let z = 0;
+          if (side === 0) {
+            x = along;
+            z = lateral;
+          } else if (side === 1) {
+            x = -along;
+            z = lateral;
+          } else if (side === 2) {
+            x = lateral;
+            z = along;
+          } else {
+            x = lateral;
+            z = -along;
+          }
+          out[i3] = x + (sC - 0.5) * 0.016;
+          out[i3 + 1] = pkgH + 0.015 + pinDrop + (sC - 0.5) * 0.014;
+          out[i3 + 2] = z + (sC - 0.5) * 0.016;
+        } else {
+          // 4. Floating harmonic compute core & gyro ring suspended above the silicon die
+          if (i < count * 0.91) {
+            // Precision tilted compute ring hovering above the die
+            const ang = sA * Math.PI * 2;
+            const r = 1.18 + (sB - 0.5) * 0.06;
+            const rx = Math.cos(ang) * r;
+            const rz = Math.sin(ang) * r;
+            const tilt = 0.28;
+            out[i3] = rx;
+            out[i3 + 1] = 0.96 + rz * Math.sin(tilt) + (sC - 0.5) * 0.03;
+            out[i3 + 2] = rz * Math.cos(tilt);
+          } else {
+            // Suspended octahedral neural kernel core above die center
+            const phi = Math.acos(1 - 2 * sA);
+            const theta = sB * Math.PI * 2;
+            const r = 0.36 + (sC - 0.5) * 0.03;
+            // Subtle octahedral faceting
+            const sx = Math.sin(phi) * Math.cos(theta);
+            const sy = Math.cos(phi);
+            const sz = Math.sin(phi) * Math.sin(theta);
+            const l1 = Math.max(0.65, Math.abs(sx) + Math.abs(sy) + Math.abs(sz));
+            out[i3] = (sx / l1) * r * 1.32;
+            out[i3 + 1] = 0.96 + (sy / l1) * r * 1.32;
+            out[i3 + 2] = (sz / l1) * r * 1.32;
+          }
+        }
       }
       return out;
     }
@@ -894,6 +1092,88 @@ function buildFormation(target: MorphTarget, count: number, shape: HeroShape): F
       return out;
     }
 
+    case 'hourglass': {
+      // Sculptural 3D Hourglass: waisted glass bulbs, precision top/bottom caps + 3 pillars,
+      // upper sand funnel, pouring neck stream, and conical lower sand mound.
+      const halfH = 2.15;
+      const capY = 2.22;
+      const capR = 1.38;
+      const bulbRadius = (absY: number) => {
+        const u = Math.min(1, absY / halfH);
+        return 0.12 + 1.18 * Math.pow(Math.sin(u * Math.PI * 0.64), 1.32);
+      };
+
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const sA = hash01(i * 12.9898 + 1.2345);
+        const sB = hash01(i * 78.233 + 6.7891);
+        const sC = hash01(i * 39.425 + 11.3579);
+
+        if (i < count * 0.46) {
+          // 1. Waisted upper & lower curved glass bulbs
+          const sign = i % 2 === 0 ? 1 : -1;
+          // Concentrate slightly more points near the curves and neck for a crisp silhouette
+          const u = Math.pow(sA, 0.92);
+          const absY = u * halfH;
+          const r = bulbRadius(absY) + (sC - 0.5) * 0.032;
+          const ang = sB * Math.PI * 2;
+          out[i3] = Math.cos(ang) * r;
+          out[i3 + 1] = sign * absY;
+          out[i3 + 2] = Math.sin(ang) * r;
+        } else if (i < count * 0.68) {
+          // 2. Precision circular end-cap plates + 3 architectural frame pillars
+          if (i < count * 0.60) {
+            const sign = i % 2 === 0 ? 1 : -1;
+            const ang = sA * Math.PI * 2;
+            const isRim = sB > 0.35;
+            const r = isRim ? capR + (sC - 0.5) * 0.045 : Math.sqrt(sB / 0.35) * capR;
+            const thickness = (sC - 0.5) * 0.12;
+            out[i3] = Math.cos(ang) * r;
+            out[i3 + 1] = sign * capY + thickness;
+            out[i3 + 2] = Math.sin(ang) * r;
+          } else {
+            // 3 slender vertical frame columns spaced 120° apart
+            const col = i % 3;
+            const colAng = (col / 3) * Math.PI * 2 + Math.PI / 6;
+            const colR = capR - 0.08;
+            out[i3] = Math.cos(colAng) * colR + (sB - 0.5) * 0.035;
+            out[i3 + 1] = (sA * 2 - 1) * capY;
+            out[i3 + 2] = Math.sin(colAng) * colR + (sC - 0.5) * 0.035;
+          }
+        } else if (i < count * 0.80) {
+          // 3. Upper sand funnel resting in top bulb
+          const absY = 0.22 + Math.pow(sA, 0.72) * 0.95;
+          const maxR = Math.max(0.06, bulbRadius(absY) - 0.07);
+          const rad = Math.sqrt(sB) * maxR;
+          const ang = sC * Math.PI * 2;
+          // Subtle funnel dip at the top center
+          const dip = absY > 0.92 ? (1 - rad / Math.max(0.08, maxR)) * 0.16 : 0;
+          out[i3] = Math.cos(ang) * rad;
+          out[i3 + 1] = absY - dip;
+          out[i3 + 2] = Math.sin(ang) * rad;
+        } else if (i < count * 0.86) {
+          // 4. Sparkling vertical sand stream falling through the neck
+          const y = -1.18 + sA * 1.42;
+          const streamR = (0.022 + (1 - Math.abs(y) / 1.4) * 0.028) * Math.sqrt(sB);
+          const ang = sC * Math.PI * 2;
+          out[i3] = Math.cos(ang) * streamR;
+          out[i3 + 1] = y;
+          out[i3 + 2] = Math.sin(ang) * streamR;
+        } else {
+          // 5. Conical sand mound accumulated at the bottom bulb
+          const hNorm = Math.pow(sA, 0.85); // 0 at base (-2.10), 1 at peak (-1.08)
+          const y = -2.10 + hNorm * 1.02;
+          const coneR = Math.min(bulbRadius(Math.abs(y)) - 0.06, (1 - hNorm) * 1.08);
+          const rad = Math.sqrt(sB) * Math.max(0.03, coneR);
+          const ang = sC * Math.PI * 2;
+          out[i3] = Math.cos(ang) * rad;
+          out[i3 + 1] = y;
+          out[i3 + 2] = Math.sin(ang) * rad;
+        }
+      }
+      return out;
+    }
+
     case 'planets': {
       const planetCenters = [
         { x: -1.75, y: 0.72, z: 0.35, r: 0.66 },
@@ -1097,6 +1377,8 @@ export function mountOrbitalStage(
     uPixelRatio: { value: dpr },
     uMorphMix: { value: 1 },
     uShockwave: { value: 0 },
+    uHourglassFlow: { value: 0 },
+    uTextMode: { value: 0 },
   };
 
   const pointsMat = new THREE.ShaderMaterial({
@@ -1181,6 +1463,7 @@ export function mountOrbitalStage(
 
   let pointerInside = false;
   let pointerActiveSmooth = 0;
+  let lastPointerMoveAt = 0;
   let pointerX = 0;
   let pointerY = 0;
   let smoothPointerX = 0;
@@ -1274,6 +1557,7 @@ export function mountOrbitalStage(
     pointerY = clampedY;
     pointerNdc.set(clampedX, clampedY);
     pointerInside = true;
+    lastPointerMoveAt = performance.now();
 
     if (isDragging && experienceMode) {
       userRotY += (e.clientX - lastDragX) * 0.0068;
@@ -1311,8 +1595,10 @@ export function mountOrbitalStage(
   // Pre-warm remaining morph shapes one per idle slice so scrolling never stalls the main thread
   const prewarmQueue: MorphTarget[] = [
     'globe',
+    'silicon',
     'cover-studio',
     'clips',
+    'hourglass',
     'planets',
     'web-craft',
     'cube',
@@ -1337,7 +1623,7 @@ export function mountOrbitalStage(
         if (nextKey && !formations[nextKey]) {
           formations[nextKey] = buildFormation(nextKey, particleCount, heroShape);
         }
-        if (prewarmQueue.length > 0) scheduleNextPrewarm(260);
+        if (prewarmQueue.length > 0) scheduleNextPrewarm(420);
       };
       if (ric) {
         prewarmIdleId = ric(runOne, { timeout: 1200 });
@@ -1393,6 +1679,18 @@ export function mountOrbitalStage(
     }
   };
 
+  const getTargetScale = (cfg: TargetConfig, target: MorphTarget) => {
+    if (!experienceMode) return cfg.scale;
+    if (target === 'cover-studio' || target === 'clips') return cfg.scale * 1.34;
+    return cfg.scale * 1.08;
+  };
+
+  const getTargetCamZ = (cfg: TargetConfig, target: MorphTarget) => {
+    if (!experienceMode) return cfg.camZ;
+    if (target === 'cover-studio' || target === 'clips') return Math.max(5.6, cfg.camZ - 1.8);
+    return Math.max(5.8, cfg.camZ - 0.55);
+  };
+
   const setMorphTarget = (next: MorphTarget, instant = false) => {
     scrollMorphActive = false;
     if (next === currentTarget && !instant) return;
@@ -1417,15 +1715,15 @@ export function mountOrbitalStage(
       smoothBaseX = cfg.baseRotX;
       smoothBaseY = cfg.baseRotY;
       smoothBaseZ = cfg.baseRotZ;
-      smoothScale = cfg.scale;
+      smoothScale = getTargetScale(cfg, next);
       spinAccum = 0;
       userRotX = 0;
       userRotY = 0;
-      camera.position.z = experienceMode ? Math.max(5.8, cfg.camZ - 0.55) : cfg.camZ;
+      camera.position.z = getTargetCamZ(cfg, next);
       viewShift = stageShiftTarget();
       applyViewShift();
       root.rotation.set(cfg.baseRotX, cfg.baseRotY, cfg.baseRotZ);
-      root.scale.setScalar(cfg.scale);
+      root.scale.setScalar(smoothScale);
       renderer.render(scene, camera);
       if (reducedMotion) {
         onTelemetry?.({ fps: null, webglVersion: 'STATIC', particleCount: particleCount + dustCount, target: currentTarget });
@@ -1445,6 +1743,12 @@ export function mountOrbitalStage(
     currentTarget = next;
     morphProgress = 0;
     pointUniforms.uMorphMix.value = 0;
+    if (next === 'contact') {
+      // Ensure wordmark arrives completely crisp & undeformed even if pointer rests in center
+      lastPointerMoveAt = 0;
+      pointerActiveSmooth = 0;
+      sharedUniforms.uPointerActive.value = 0;
+    }
   };
 
   const setThemeSurface = (surface: 'dark' | 'light') => {
@@ -1559,7 +1863,7 @@ export function mountOrbitalStage(
     pointUniforms.uShockwave.value = shockwaveVal;
 
     const lerpSlow = Math.min(1, dt * 4.0);
-    sharedUniforms.uAudioEnergy.value += (audioEnergyTarget - sharedUniforms.uAudioEnergy.value) * Math.min(1, dt * 11.0);
+    sharedUniforms.uAudioEnergy.value += (audioEnergyTarget - sharedUniforms.uAudioEnergy.value) * Math.min(1, dt * 5.0);
     sharedUniforms.uAmberBoost.value += (cfg.amberBoost - sharedUniforms.uAmberBoost.value) * lerpSlow;
     wireUniforms.uWireOpacity.value += (cfg.wireOpacity - wireUniforms.uWireOpacity.value) * Math.min(1, dt * 12.0);
     if (cfg.wireOpacity === 0 && wireUniforms.uWireOpacity.value < 0.004) {
@@ -1585,8 +1889,12 @@ export function mountOrbitalStage(
     smoothPointerY += (pointerY - smoothPointerY) * damp;
     dustUniforms.uPointerNdc.value.set(smoothPointerX, smoothPointerY);
 
-    const activeTarget = pointerInside ? 1 : 0;
-    pointerActiveSmooth += (activeTarget - pointerActiveSmooth) * Math.min(1, dt * 4.0);
+    const textModeGoal = currentTarget === 'contact' ? 1 : 0;
+    pointUniforms.uTextMode.value += (textModeGoal - pointUniforms.uTextMode.value) * Math.min(1, dt * 8.0);
+
+    const recentlyMoved = now - lastPointerMoveAt < 380;
+    const activeTarget = pointerInside && (currentTarget !== 'contact' || recentlyMoved) ? 1 : 0;
+    pointerActiveSmooth += (activeTarget - pointerActiveSmooth) * Math.min(1, dt * (currentTarget === 'contact' ? 6.5 : 4.0));
     sharedUniforms.uPointerActive.value = pointerActiveSmooth;
 
     const velDecay = Math.pow(0.05, dt);
@@ -1618,16 +1926,23 @@ export function mountOrbitalStage(
     smoothBaseY += (cfg.baseRotY - smoothBaseY) * lerpSlow;
     smoothBaseZ += (cfg.baseRotZ - smoothBaseZ) * lerpSlow;
 
+    const hourglassGoal = currentTarget === 'hourglass' && morphProgress > 0.55 ? 1 : 0;
+    pointUniforms.uHourglassFlow.value += (hourglassGoal - pointUniforms.uHourglassFlow.value) * lerpSlow;
+
     const ptrInfluenceRot = currentTarget === 'contact' && !experienceMode ? 0.11 : 0.23;
+    const hourglassTilt = pointUniforms.uHourglassFlow.value * Math.sin(sharedUniforms.uTime.value * 0.45) * 0.065;
+    const hourglassBob = pointUniforms.uHourglassFlow.value * Math.sin(sharedUniforms.uTime.value * 0.9) * 0.065;
+    root.position.y = hourglassBob;
     root.rotation.y = smoothBaseY + spinAccum + swayY + smoothPointerX * ptrInfluenceRot + userRotY;
     root.rotation.x = smoothBaseX + smoothPointerY * (ptrInfluenceRot * 0.78) + scrollVelSmooth * 0.02 + userRotX;
-    root.rotation.z = smoothBaseZ;
+    root.rotation.z = smoothBaseZ + hourglassTilt;
 
-    smoothScale += (cfg.scale - smoothScale) * lerpSlow;
+    const targetScale = getTargetScale(cfg, currentTarget);
+    smoothScale += (targetScale - smoothScale) * lerpSlow;
     root.scale.setScalar(smoothScale);
 
     // Cinematographer camera dolly per section
-    const targetZ = experienceMode ? Math.max(5.8, cfg.camZ - 0.55) : cfg.camZ;
+    const targetZ = getTargetCamZ(cfg, currentTarget);
     const targetY = experienceMode ? 0 : cfg.camY;
     camera.position.z += (targetZ - camera.position.z) * Math.min(1, dt * 3.8);
     camera.position.y += (targetY - camera.position.y) * Math.min(1, dt * 3.8);
@@ -1647,6 +1962,13 @@ export function mountOrbitalStage(
 
     renderer.render(scene, camera);
 
+    if (readyFrames < 2) {
+      readyFrames += 1;
+      if (readyFrames === 2) {
+        canvas.classList.add('is-ready');
+      }
+    }
+
     fpsAccum += dt > 0 ? 1 / dt : 60;
     fpsFrames += 1;
     if (onTelemetry && now - lastTelemetryTime >= 500) {
@@ -1665,13 +1987,17 @@ export function mountOrbitalStage(
     rafId = requestAnimationFrame(renderFrame);
   };
 
+  let readyFrames = 0;
+  canvas.classList.remove('is-ready');
+
   if (reducedMotion) {
     renderer.render(scene, camera);
+    canvas.classList.add('is-ready');
     onTelemetry?.({ fps: null, webglVersion: 'STATIC', particleCount: particleCount + dustCount, target: 'orbital' });
   } else {
     startLoop();
   }
-  scheduleNextPrewarm(1800);
+  scheduleNextPrewarm(2200);
 
   return {
     setMorphTarget,

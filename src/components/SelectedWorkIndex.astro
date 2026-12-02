@@ -327,8 +327,8 @@ const arcMetaJson = JSON.stringify(
     <!-- ===================================================================
          SUPPORTING WEB CRAFT INDEX (3D Concave Swell Arc Carousel)
          =================================================================== -->
-    <div id="web-craft" data-reveal class="mt-28 pt-12 border-t border-[var(--border-hairline)]">
-      <div class="flex flex-wrap items-baseline justify-between gap-4 mb-8">
+    <div id="web-craft" data-reveal class="mt-32 pt-4">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6 sm:mb-8">
         <div>
           <h3 class="text-lg sm:text-xl font-semibold text-[var(--ink-bone)]">
             {isEs ? 'Interfaces web y dirección visual' : 'Web interfaces & visual craft'}
@@ -337,12 +337,54 @@ const arcMetaJson = JSON.stringify(
             {isEs ? 'Carrusel curvo 3D — arrastra, haz clic en las tarjetas laterales o usa las flechas.' : '3D curved showcase — drag, click a side build, or use arrow keys.'}
           </p>
         </div>
-        <span id="wc-arc-counter" class="font-mono-hud text-xs text-[var(--accent-amber)]">
-          01 / 0{arcProjects.length}
-        </span>
+
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5">
+            <button
+              id="wc-arc-prev"
+              type="button"
+              aria-label={isEs ? 'Proyecto anterior' : 'Previous build'}
+              class="wc-arc-ctrl cursor-pointer"
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M10 3.5L5.5 8 10 12.5" />
+              </svg>
+            </button>
+            <button
+              id="wc-arc-next"
+              type="button"
+              aria-label={isEs ? 'Siguiente proyecto' : 'Next build'}
+              class="wc-arc-ctrl cursor-pointer"
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M6 3.5L10.5 8 6 12.5" />
+              </svg>
+            </button>
+            <button
+              id="wc-arc-toggle"
+              type="button"
+              aria-pressed="false"
+              aria-label={isEs ? 'Pausar carrusel' : 'Pause carousel'}
+              data-label-pause={isEs ? 'Pausar carrusel' : 'Pause carousel'}
+              data-label-play={isEs ? 'Reanudar carrusel' : 'Play carousel'}
+              class="wc-arc-ctrl cursor-pointer"
+            >
+              <svg id="wc-arc-icon-pause" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <rect x="4" y="3" width="2.8" height="10" rx="1" />
+                <rect x="9.2" y="3" width="2.8" height="10" rx="1" />
+              </svg>
+              <svg id="wc-arc-icon-play" class="hidden" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M4.5 3.2l8.2 4.8-8.2 4.8V3.2z" />
+              </svg>
+            </button>
+          </div>
+          <span id="wc-arc-counter" class="font-mono-hud text-xs text-[var(--accent-amber)] pl-1">
+            01 / 0{arcProjects.length}
+          </span>
+        </div>
       </div>
 
-      <!-- Curved 3D Swell Arc Stage -->
+      <!-- Borderless Immersive 3D Concave Swell Arc Stage -->
       <div
         id="wc-arc-root"
         tabindex="0"
@@ -350,20 +392,21 @@ const arcMetaJson = JSON.stringify(
         aria-roledescription="carousel"
         aria-label={isEs ? 'Carrusel de interfaces web' : 'Web interfaces carousel'}
         data-arc-meta={arcMetaJson}
-        class="relative rounded-3xl border border-[var(--border-hairline)] bg-[#06090f]/95 overflow-hidden select-none focus-visible:outline-2 focus-visible:outline-[var(--accent-amber)]"
+        class="relative select-none focus-visible:outline-2 focus-visible:outline-[var(--accent-amber)]"
       >
-        <!-- Subtle studio top glow -->
-        <div
-          aria-hidden="true"
-          class="pointer-events-none absolute inset-0"
-          style="background: radial-gradient(58% 65% at 50% 45%, rgba(233, 180, 76, 0.075), rgba(8, 11, 16, 0.25) 60%, rgba(5, 7, 11, 0.92) 100%);"
-        ></div>
+        <!-- Full-bleed Open 3D Stage (no box walls, seamlessly integrated into obsidian space) -->
+        <div class="relative left-1/2 -translate-x-1/2 w-screen max-w-[1680px]">
+          <!-- Soft atmospheric center halo (no dark vignette box) -->
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-0"
+            style="background: radial-gradient(38% 54% at 50% 50%, rgba(233, 180, 76, 0.08), rgba(242, 244, 247, 0.03) 42%, transparent 74%);"
+          ></div>
 
-        <!-- 3D Concave Arc Viewport + Floating Controls -->
-        <div class="relative">
           <div
             id="wc-arc-stage"
-            class="wc-arc-stage h-[300px] sm:h-[390px] lg:h-[455px] cursor-grab active:cursor-grabbing"
+            data-cursor-label={isEs ? 'Arrastrar' : 'Drag'}
+            class="wc-arc-stage h-[320px] sm:h-[420px] lg:h-[490px] cursor-grab active:cursor-grabbing"
           >
             <div id="wc-arc-track" class="wc-arc-track">
               {
@@ -374,13 +417,13 @@ const arcMetaJson = JSON.stringify(
                       data-arc-card={deckIdx}
                       data-proj-idx={projIdx}
                       data-active={deckIdx === 0 ? 'true' : 'false'}
-                      class="wc-arc-card m-0 w-[min(76vw,430px)] sm:w-[460px] lg:w-[540px] aspect-[16/10]"
+                      class="wc-arc-card m-0 w-[min(78vw,430px)] sm:w-[465px] lg:w-[550px] aspect-[16/10]"
                     >
                       <Image
                         src={proj.img}
                         widths={[480, 720, 960]}
-                        sizes="(max-width: 640px) 76vw, (max-width: 1024px) 460px, 540px"
-                        quality={80}
+                        sizes="(max-width: 640px) 78vw, (max-width: 1024px) 465px, 550px"
+                        quality={82}
                         alt={proj.alt}
                         loading="lazy"
                         decoding="async"
@@ -393,54 +436,10 @@ const arcMetaJson = JSON.stringify(
               }
             </div>
           </div>
-
-          <!-- Floating Bottom Controls (Prev/Next left · Pause/Play right like Swell Arc) -->
-          <div class="pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-5 px-4 sm:px-6 flex items-center justify-between z-20">
-            <div class="pointer-events-auto flex items-center gap-2">
-              <button
-                id="wc-arc-prev"
-                type="button"
-                aria-label={isEs ? 'Proyecto anterior' : 'Previous build'}
-                class="wc-arc-ctrl cursor-pointer"
-              >
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <path d="M10 3.5L5.5 8 10 12.5" />
-                </svg>
-              </button>
-              <button
-                id="wc-arc-next"
-                type="button"
-                aria-label={isEs ? 'Siguiente proyecto' : 'Next build'}
-                class="wc-arc-ctrl cursor-pointer"
-              >
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <path d="M6 3.5L10.5 8 6 12.5" />
-                </svg>
-              </button>
-            </div>
-
-            <button
-              id="wc-arc-toggle"
-              type="button"
-              aria-pressed="false"
-              aria-label={isEs ? 'Pausar carrusel' : 'Pause carousel'}
-              data-label-pause={isEs ? 'Pausar carrusel' : 'Pause carousel'}
-              data-label-play={isEs ? 'Reanudar carrusel' : 'Play carousel'}
-              class="pointer-events-auto wc-arc-ctrl cursor-pointer"
-            >
-              <svg id="wc-arc-icon-pause" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <rect x="4" y="3" width="2.8" height="10" rx="1" />
-                <rect x="9.2" y="3" width="2.8" height="10" rx="1" />
-              </svg>
-              <svg id="wc-arc-icon-play" class="hidden" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <path d="M4.5 3.2l8.2 4.8-8.2 4.8V3.2z" />
-              </svg>
-            </button>
-          </div>
         </div>
 
-        <!-- Synchronized Bottom Editorial Spec Bar -->
-        <div class="relative z-10 border-t border-[var(--border-subtle)] bg-[#080c13]/95 px-5 sm:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- Detached Floating Glassmorphic Editorial Spec Bar -->
+        <div class="wc-arc-panel relative z-10 mt-4 sm:mt-6 mx-auto max-w-[1160px] rounded-2xl px-6 sm:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div class="lg:col-span-7">
             <div class="flex flex-wrap items-center gap-3 text-xs">
               <span id="wc-arc-subtitle" class="font-mono-hud text-[var(--accent-amber)]">
@@ -466,7 +465,7 @@ const arcMetaJson = JSON.stringify(
             <div id="wc-arc-stack" class="flex flex-wrap lg:justify-end gap-1.5">
               {
                 arcProjects[0].stack.map((tech) => (
-                  <span class="px-2.5 py-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-stage)] font-mono-hud text-[0.7rem] text-[var(--ink-silver)]">
+                  <span class="px-2.5 py-1 rounded-full border border-[rgba(242,244,247,0.09)] bg-[rgba(242,244,247,0.03)] font-mono-hud text-[0.7rem] text-[var(--ink-silver)]">
                     {tech}
                   </span>
                 ))
@@ -625,7 +624,7 @@ const arcMetaJson = JSON.stringify(
           stackEl.innerHTML = item.stack
             .map(
               (tech) =>
-                `<span class="px-2.5 py-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-stage)] font-mono-hud text-[0.7rem] text-[var(--ink-silver)]">${tech}</span>`
+                `<span class="px-2.5 py-1 rounded-full border border-[rgba(242,244,247,0.09)] bg-[rgba(242,244,247,0.03)] font-mono-hud text-[0.7rem] text-[var(--ink-silver)]">${tech}</span>`
             )
             .join('');
         }
@@ -635,7 +634,7 @@ const arcMetaJson = JSON.stringify(
       };
 
       const layoutCards = () => {
-        const gap = Math.max(24, Math.round(cardWidth * 0.08));
+        const gap = Math.max(32, Math.round(cardWidth * 0.11));
         const arcStep = cardWidth + gap;
         let closestProj = 0;
         let closestDist = Infinity;

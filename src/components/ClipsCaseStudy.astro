@@ -9,6 +9,7 @@ export interface Props {
 
 const { locale = 'en' } = Astro.props;
 const t = getContent(locale);
+const isEs = locale === 'es';
 const homeHref = localizedPath('/', locale);
 const coverHref = localizedPath('/projects/cover-studio', locale);
 ---
@@ -20,13 +21,34 @@ const coverHref = localizedPath('/projects/cover-studio', locale);
   currentRoute="clips"
 >
   <article class="bg-[var(--bg-obsidian)]">
-    <!-- Dark Editorial Header -->
-    <header class="border-b border-[var(--border-subtle)]">
-      <div class="max-w-[1280px] mx-auto px-4 sm:px-8 py-12 lg:py-16">
-        <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+    <!-- ===================================================================
+         IMMERSIVE CINEMATIC HERO + LIVE 9:16 COMPUTER-VISION RETICLE CANVAS
+         =================================================================== -->
+    <header
+      data-surface="dark"
+      class="surface-dark relative overflow-hidden pt-28 sm:pt-32 pb-20 lg:pb-28"
+    >
+      <!-- Interactive 9:16 Active-Speaker Framing Reticle Canvas (pauses off-screen) -->
+      <canvas
+        id="clips-hero-vision"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 w-full h-full opacity-75"
+      ></canvas>
+
+      <!-- Subtle radial studio backlight -->
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0"
+        style="background: radial-gradient(56% 50% at 62% 28%, rgba(233, 180, 76, 0.08), rgba(14, 22, 36, 0.24) 48%, transparent 78%);"
+      ></div>
+
+      <div class="relative z-10 max-w-[1360px] mx-auto px-5 sm:px-10">
+        <!-- Top Quiet Breadcrumb & Status Row -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
           <a
             href={homeHref}
-            class="inline-flex items-center gap-2 font-mono-hud text-xs uppercase tracking-[0.05em] text-[var(--ink-silver)] hover:text-[var(--ink-bone)]"
+            data-cursor-label={isEs ? 'Volver' : 'Back'}
+            class="inline-flex items-center gap-2 font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
           >
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
               <path d="M13 8H3M7 4L3 8l4 4" />
@@ -34,26 +56,52 @@ const coverHref = localizedPath('/projects/cover-studio', locale);
             <span>{t.nav.backToStage}</span>
           </a>
 
-          <span class="font-mono-hud text-xs uppercase tracking-[0.05em] px-3 py-1 border border-[var(--border-hairline)] text-[var(--accent-amber)]">
-            {t.clips.status}
-          </span>
+          <div class="inline-flex items-center gap-2.5 font-mono-hud text-xs text-[var(--ink-silver)]">
+            <span class="w-2 h-2 rounded-full bg-[var(--accent-amber)] animate-pulse" aria-hidden="true" />
+            <span class="text-[var(--accent-amber)]">{t.clips.status}</span>
+          </div>
         </div>
 
-        <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-[-0.03em] leading-[0.98] text-[var(--ink-bone)]">
-          <span data-words>{t.clips.title}</span>
-          <span class="block sm:inline font-normal text-2xl sm:text-3xl text-[var(--ink-silver)] sm:ml-3">
-            — {t.clips.fullTitle}
-          </span>
-        </h1>
-        <p class="mt-4 text-base sm:text-lg leading-relaxed text-[var(--ink-silver)] max-w-[68ch]">
-          {t.clips.caseStudy.intro}
-        </p>
+        <!-- Monumental Editorial Title + Actions -->
+        <div class="mt-12 lg:mt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
+          <div class="lg:col-span-8">
+            <span class="font-mono-hud text-xs uppercase tracking-[0.08em] text-[var(--accent-amber)]">
+              02 · {isEs ? 'Automatización de video 100% local en GPU' : '100% Local GPU Video Automation'}
+            </span>
+            <h1 class="mt-4 type-monumental text-[clamp(3.2rem,8.4vw,6.6rem)] text-[var(--ink-bone)]">
+              <span data-words>{t.clips.title}</span>
+            </h1>
+            <p class="mt-2 font-mono-hud text-xs sm:text-sm text-[var(--ink-muted)]">
+              {t.clips.fullTitle}
+            </p>
+            <p class="mt-5 text-base sm:text-lg leading-relaxed text-[var(--ink-silver)] max-w-[60ch]">
+              {t.clips.caseStudy.intro}
+            </p>
+          </div>
 
-        <dl class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[var(--border-hairline)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-hairline)] bg-[var(--bg-stage)]">
+          <div class="lg:col-span-4 flex flex-wrap lg:justify-end gap-3">
+            <a
+              href="#interactive-demo"
+              data-magnetic
+              class="pill-bone inline-flex items-center gap-2 px-5 py-3 text-xs sm:text-sm"
+            >
+              <span>{isEs ? 'Probar encuadre 9:16 ↓' : 'Try 9:16 tracker ↓'}</span>
+            </a>
+            <a
+              href="#clips-cli-heading"
+              class="pill-ghost inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm"
+            >
+              <span>{isEs ? 'Ver CLI ↓' : 'Inspect CLI ↓'}</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Floating Glass Telemetry Specs Strip -->
+        <dl class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {
             t.clips.specs.map((spec) => (
-              <div class="p-5">
-                <dt class="font-mono-hud text-[0.7rem] uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+              <div class="rounded-2xl bg-[#0a0f18]/65 backdrop-blur-md border border-[rgba(242,244,247,0.08)] px-5 py-4 shadow-[inset_0_1px_0_rgba(242,244,247,0.06)]">
+                <dt class="font-mono-hud text-[0.68rem] uppercase tracking-[0.07em] text-[var(--ink-muted)]">
                   {spec.label}
                 </dt>
                 <dd class="mt-1.5 text-sm font-semibold text-[var(--ink-bone)]">
@@ -66,96 +114,148 @@ const coverHref = localizedPath('/projects/cover-studio', locale);
       </div>
     </header>
 
-    <!-- Live Interactive 9:16 Active-Speaker Tracker -->
+    <!-- ===================================================================
+         LIVE INTERACTIVE 9:16 ACTIVE-SPEAKER TRACKER WORKBENCH
+         =================================================================== -->
     <ClipsTrackerDemo locale={locale} />
 
-    <!-- Warm Sand GPU & Workbench Band -->
+    <!-- ===================================================================
+         ALABASTER DAYLIGHT BAND: GPU BENCHMARK & LOCAL WORKBENCH
+         =================================================================== -->
     <section
       aria-labelledby="clips-gpu-heading"
-      class="bg-[var(--bg-sand)] text-[var(--ink-sand-primary)] border-b border-[var(--border-sand)]"
+      data-surface="light"
+      data-curtain
+      class="surface-sand scene-curtain relative z-[2]"
     >
-      <div data-reveal class="max-w-[1280px] mx-auto px-4 sm:px-8 py-14 lg:py-20">
-        <h2 id="clips-gpu-heading" data-words class="text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] pb-4 border-b border-[var(--border-sand)]">
+      <div data-reveal class="max-w-[1360px] mx-auto px-5 sm:px-10 py-24 lg:py-32">
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6 border-b border-[var(--border-sand)]">
+          <span class="font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--accent-amber-on-sand)]">
+            02 · {isEs ? 'Aceleración GPU y estudio local' : 'GPU acceleration & local workbench'}
+          </span>
+          <span class="font-mono-hud text-xs text-[var(--ink-sand-secondary)]">
+            AMD RX 6600 · Vulkan · :8765
+          </span>
+        </div>
+
+        <h2
+          id="clips-gpu-heading"
+          data-words
+          class="mt-8 type-monumental text-[clamp(2.2rem,5vw,4rem)] text-[var(--ink-sand-primary)] max-w-[22ch]"
+        >
           {t.clips.caseStudy.gpuHeading}
         </h2>
 
-        <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div data-spotlight class="lg:col-span-6 bg-[#0b0d10] text-[var(--ink-bone)] border border-[var(--border-sand-strong)] p-6">
-            <div class="flex items-baseline justify-between gap-2 pb-3 border-b border-[var(--border-subtle)] font-mono-hud text-xs uppercase">
-              <span>Whisper small · AMD RX 6600</span>
-              <span class="text-[var(--accent-amber)]">{t.clips.caseStudy.speedupBadge}</span>
+        <div class="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <!-- Obsidian Benchmark Telemetry Plate (explicit data-surface="dark" for cursor contrast) -->
+          <div
+            data-spotlight
+            data-surface="dark"
+            class="lg:col-span-6 rounded-2xl bg-[#0a0e16] text-[var(--ink-bone)] border border-[rgba(15,19,26,0.16)] p-7 sm:p-8 flex flex-col justify-between shadow-[0_24px_60px_rgba(8,11,16,0.22)]"
+          >
+            <div>
+              <div class="flex items-baseline justify-between gap-2 pb-4 border-b border-[rgba(242,244,247,0.09)] font-mono-hud text-xs uppercase">
+                <span class="text-[var(--ink-silver)]">Whisper small · AMD RX 6600</span>
+                <span class="text-[var(--accent-amber)] font-semibold">{t.clips.caseStudy.speedupBadge}</span>
+              </div>
+
+              <div class="mt-7 space-y-6">
+                {
+                  t.clips.benchmarks.map((item, idx) => (
+                    <div>
+                      <div class="flex items-baseline justify-between gap-2 font-mono-hud text-xs mb-2.5">
+                        <span class="text-[var(--ink-bone)]">{item.label}</span>
+                        <span class={idx === 0 ? 'text-[var(--accent-amber)] font-semibold' : 'text-[var(--ink-silver)]'}>
+                          {item.speed}
+                        </span>
+                      </div>
+                      <div class="h-3 w-full rounded-full bg-[var(--bg-elevated)] border border-[rgba(242,244,247,0.08)] overflow-hidden">
+                        <div
+                          data-bar-fill
+                          class={idx === 0 ? 'h-full rounded-full bg-[var(--accent-amber)]' : 'h-full rounded-full bg-[var(--ink-muted)]'}
+                          style={`width: ${item.ratio}%; --bar-delay: ${idx * 160 + 120}ms;`}
+                        />
+                      </div>
+                    </div>
+                  ))
+                }
+              </div>
             </div>
 
-            <div class="mt-6 space-y-6">
-              {
-                t.clips.benchmarks.map((item, idx) => (
-                  <div>
-                    <div class="flex items-baseline justify-between gap-2 font-mono-hud text-xs mb-2">
-                      <span>{item.label}</span>
-                      <span class={idx === 0 ? 'text-[var(--accent-amber)] font-semibold' : 'text-[var(--ink-silver)]'}>
-                        {item.speed}
-                      </span>
-                    </div>
-                    <div class="h-3 w-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] overflow-hidden">
-                      <div
-                        data-bar-fill
-                        class={idx === 0 ? 'h-full bg-[var(--accent-amber)]' : 'h-full bg-[var(--ink-muted)]'}
-                        style={`width: ${item.ratio}%; --bar-delay: ${idx * 160 + 120}ms;`}
-                      />
-                    </div>
-                  </div>
-                ))
-              }
-            </div>
-
-            <p class="mt-6 pt-4 border-t border-[var(--border-subtle)] text-xs leading-relaxed text-[var(--ink-silver)]">
+            <p class="mt-8 pt-4 border-t border-[rgba(242,244,247,0.08)] text-xs leading-relaxed text-[var(--ink-silver)]">
               {t.clips.caseStudy.gpuNote}
             </p>
           </div>
 
-          <div class="lg:col-span-6 space-y-5">
-            <div class="border border-[var(--border-sand)] bg-[var(--bg-sand-card)] p-6">
-              <h3 class="font-mono-hud text-xs font-semibold uppercase tracking-[0.06em] text-[var(--accent-amber-on-sand)]">
-                {t.clips.caseStudy.guiTitle}
-              </h3>
-              <p class="mt-2.5 text-sm leading-relaxed text-[var(--ink-sand-secondary)]">
-                {t.clips.caseStudy.guiBody}
-              </p>
+          <!-- Interactive Spotlight Invert Cards for GUI & Custom Dictionary -->
+          <div class="lg:col-span-6 grid grid-cols-1 gap-5">
+            <div data-spotlight class="cap-cell group relative rounded-2xl p-7 sm:p-8 flex flex-col justify-between gap-4 overflow-hidden">
+              <div class="relative z-10">
+                <span class="cap-num font-mono-hud text-xs font-semibold uppercase tracking-[0.06em] text-[var(--accent-amber-on-sand)]">
+                  01 · {t.clips.caseStudy.guiTitle}
+                </span>
+                <p class="cap-desc mt-3 text-sm sm:text-base leading-relaxed text-[var(--ink-sand-secondary)]">
+                  {t.clips.caseStudy.guiBody}
+                </p>
+              </div>
             </div>
 
-            <div class="border border-[var(--border-sand)] bg-[var(--bg-sand-card)] p-6">
-              <h3 class="font-mono-hud text-xs font-semibold uppercase tracking-[0.06em] text-[var(--accent-amber-on-sand)]">
-                {t.clips.caseStudy.dictTitle}
-              </h3>
-              <p class="mt-2.5 text-sm leading-relaxed text-[var(--ink-sand-secondary)]">
-                {t.clips.caseStudy.dictBody}
-              </p>
+            <div data-spotlight class="cap-cell group relative rounded-2xl p-7 sm:p-8 flex flex-col justify-between gap-4 overflow-hidden">
+              <div class="relative z-10">
+                <span class="cap-num font-mono-hud text-xs font-semibold uppercase tracking-[0.06em] text-[var(--accent-amber-on-sand)]">
+                  02 · {t.clips.caseStudy.dictTitle}
+                </span>
+                <p class="cap-desc mt-3 text-sm sm:text-base leading-relaxed text-[var(--ink-sand-secondary)]">
+                  {t.clips.caseStudy.dictBody}
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Eight Framing Engines (Dark) -->
-    <section aria-labelledby="clips-framing-heading" class="border-b border-[var(--border-subtle)]">
-      <div data-reveal class="max-w-[1280px] mx-auto px-4 sm:px-8 py-14 lg:py-20">
-        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-4 border-b border-[var(--border-hairline)]">
-          <h2 id="clips-framing-heading" data-words class="text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] text-[var(--ink-bone)]">
-            {t.clips.caseStudy.framingHeading}
-          </h2>
+    <!-- ===================================================================
+         OBSIDIAN EIGHT FRAMING ENGINES MATRIX
+         =================================================================== -->
+    <section
+      aria-labelledby="clips-framing-heading"
+      data-surface="dark"
+      data-curtain
+      class="surface-dark scene-curtain relative z-[3]"
+    >
+      <div data-reveal class="max-w-[1360px] mx-auto px-5 sm:px-10 py-24 lg:py-32">
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
+          <span class="font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--accent-amber)]">
+            03 · {isEs ? 'Motores de encuadre' : 'Framing engines'}
+          </span>
           <span class="font-mono-hud text-xs text-[var(--accent-amber)] uppercase">
             9:16 · 4:5 · 1:1
           </span>
         </div>
 
-        <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <h2
+          id="clips-framing-heading"
+          data-words
+          class="mt-8 type-monumental text-[clamp(2.2rem,5vw,4rem)] text-[var(--ink-bone)] max-w-[22ch]"
+        >
+          {t.clips.caseStudy.framingHeading}
+        </h2>
+
+        <div class="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {
-            t.clips.caseStudy.allModes.map((item) => (
-              <div data-spotlight class="border border-[var(--border-hairline)] bg-[var(--bg-stage)] p-5">
-                <h3 class="font-mono-hud text-xs font-semibold text-[var(--accent-amber)]">
-                  --mode {item.mode}
-                </h3>
-                <p class="mt-2.5 text-xs sm:text-sm leading-relaxed text-[var(--ink-silver)]">
+            t.clips.caseStudy.allModes.map((item, idx) => (
+              <div
+                data-spotlight
+                class="rounded-2xl border border-[rgba(242,244,247,0.09)] hover:border-[var(--accent-amber)]/45 bg-[#0b1018]/75 backdrop-blur-md p-6 flex flex-col justify-between gap-3 transition-all duration-300 hover:-translate-y-1 shadow-[inset_0_1px_0_rgba(242,244,247,0.05)]"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono-hud text-[0.68rem] text-[var(--ink-muted)]">0{idx + 1}</span>
+                  <span class="font-mono-hud text-xs font-semibold text-[var(--accent-amber)]">
+                    --mode {item.mode}
+                  </span>
+                </div>
+                <p class="text-xs sm:text-sm leading-relaxed text-[var(--ink-silver)]">
                   {item.detail}
                 </p>
               </div>
@@ -165,52 +265,244 @@ const coverHref = localizedPath('/projects/cover-studio', locale);
       </div>
     </section>
 
-    <!-- CLI & Navigation -->
-    <section aria-labelledby="clips-cli-heading">
-      <div data-reveal class="max-w-[1280px] mx-auto px-4 sm:px-8 py-14 lg:py-20">
-        <h2 id="clips-cli-heading" data-words class="text-2xl sm:text-3xl font-extrabold tracking-[-0.025em] text-[var(--ink-bone)] pb-4 border-b border-[var(--border-hairline)]">
+    <!-- ===================================================================
+         CLI WORKBENCH TERMINAL & NEXT/PREV PORTAL
+         =================================================================== -->
+    <section
+      aria-labelledby="clips-cli-heading"
+      data-surface="dark"
+      class="surface-dark relative z-[4] pb-28 sm:pb-36"
+    >
+      <div data-reveal class="max-w-[1360px] mx-auto px-5 sm:px-10 pt-8 pb-10">
+        <div class="flex flex-wrap items-baseline justify-between gap-4 pb-6 border-b border-[var(--border-hairline)]">
+          <span class="font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--accent-amber)]">
+            04 · {isEs ? 'Interfaz de línea de comandos' : 'Command-line interface'}
+          </span>
+          <span class="font-mono-hud text-xs text-[var(--signal-live)]">
+            clip.py · zero API keys
+          </span>
+        </div>
+
+        <h2
+          id="clips-cli-heading"
+          data-words
+          class="mt-8 type-monumental text-[clamp(2rem,4.5vw,3.4rem)] text-[var(--ink-bone)]"
+        >
           {t.clips.caseStudy.cliHeading}
         </h2>
 
-        <div class="mt-8 border border-[var(--border-hairline)] bg-[var(--bg-stage)] p-6 overflow-x-auto">
-          <pre class="font-mono-hud text-xs sm:text-[0.82rem] leading-relaxed text-[var(--ink-bone)]"><code># Targeted clip render with YuNet face tracking &amp; dynamic subtitles
-.venv/bin/python clip.py make input/video.mp4 \
-  --start 01:15 --end 01:55 \
-  --mode smart_crop \
-  --style hormozi \
-  --hook &quot;KEY INSIGHT&quot; \
-  --watermark &quot;@handle&quot;
+        <div class="mt-8 rounded-2xl overflow-hidden border border-[rgba(242,244,247,0.1)] bg-[#070b12]/90 backdrop-blur-md shadow-[0_28px_80px_rgba(0,0,0,0.55)]">
+          <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-[rgba(242,244,247,0.07)] bg-[#0b1019]/90 font-mono-hud text-[0.7rem] text-[var(--ink-muted)]">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[rgba(242,244,247,0.16)]" aria-hidden="true" />
+              <span class="w-2.5 h-2.5 rounded-full bg-[rgba(242,244,247,0.16)]" aria-hidden="true" />
+              <span class="w-2.5 h-2.5 rounded-full bg-[var(--accent-amber)]/70" aria-hidden="true" />
+              <span class="ml-2 text-[var(--ink-silver)]">clip.py — bash</span>
+            </div>
+            <span>AMD RX 6600 · Vulkan</span>
+          </div>
+          <div class="p-6 sm:p-8 overflow-x-auto">
+            <pre class="font-mono-hud text-xs sm:text-[0.82rem] leading-relaxed text-[var(--ink-bone)]"><code><span class="text-[var(--ink-muted)]"># Targeted clip render with YuNet face tracking &amp; dynamic subtitles</span>
+.venv/bin/python clip.py <span class="text-[var(--accent-amber)]">make</span> input/video.mp4 \
+  <span class="text-[var(--accent-amber)]">--start</span> 01:15 <span class="text-[var(--accent-amber)]">--end</span> 01:55 \
+  <span class="text-[var(--accent-amber)]">--mode</span> smart_crop \
+  <span class="text-[var(--accent-amber)]">--style</span> hormozi \
+  <span class="text-[var(--accent-amber)]">--hook</span> &quot;KEY INSIGHT&quot; \
+  <span class="text-[var(--accent-amber)]">--watermark</span> &quot;@handle&quot;
 
-# Automatic highlight extraction &amp; batch rendering
-.venv/bin/python clip.py auto input/podcast.mp4 --count 3 --mode smart_crop --style hormozi
+<span class="text-[var(--ink-muted)]"># Automatic highlight extraction &amp; batch rendering</span>
+.venv/bin/python clip.py <span class="text-[var(--accent-amber)]">auto</span> input/podcast.mp4 <span class="text-[var(--accent-amber)]">--count</span> 3 <span class="text-[var(--accent-amber)]">--mode</span> smart_crop <span class="text-[var(--accent-amber)]">--style</span> hormozi
 
-# Launch local Web GUI workbench on http://127.0.0.1:8765
-.venv/bin/python clip.py gui</code></pre>
+<span class="text-[var(--ink-muted)]"># Launch local Web GUI workbench on http://127.0.0.1:8765</span>
+.venv/bin/python clip.py <span class="text-[var(--accent-amber)]">gui</span></code></pre>
+          </div>
         </div>
 
-        <nav
-          aria-label="Case study navigation"
-          class="mt-12 pt-6 border-t border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
+        <!-- Immersive Previous Case Study Portal Banner -->
+        <nav aria-label="Case study navigation" class="mt-14">
           <a
             href={coverHref}
-            class="inline-flex items-center gap-2 font-mono-hud text-xs uppercase tracking-[0.05em] text-[var(--ink-silver)] hover:text-[var(--ink-bone)]"
+            data-cursor-label={isEs ? 'Abrir' : 'Open'}
+            class="group relative block rounded-3xl overflow-hidden border border-[rgba(242,244,247,0.1)] hover:border-[var(--accent-amber)]/60 bg-[#0b1018]/80 p-8 sm:p-12 transition-all duration-500 hover:-translate-y-1"
           >
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-              <path d="M13 8H3M7 4L3 8l4 4" />
-            </svg>
-            <span>{t.clips.caseStudy.prevLabel}</span>
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+              style="background: radial-gradient(60% 80% at 85% 50%, rgba(233, 180, 76, 0.14), transparent 72%);"
+            ></div>
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+              <div>
+                <span class="font-mono-hud text-xs uppercase tracking-[0.07em] text-[var(--accent-amber)]">
+                  {isEs ? 'Otro caso de estudio' : 'Other case study'}
+                </span>
+                <p class="mt-2 type-monumental text-3xl sm:text-5xl text-[var(--ink-bone)] group-hover:text-[var(--accent-amber-soft)] transition-colors">
+                  {t.clips.caseStudy.prevLabel}
+                </p>
+              </div>
+              <span class="w-14 h-14 rounded-full border border-[rgba(242,244,247,0.2)] group-hover:border-[var(--accent-amber)] group-hover:bg-[var(--accent-amber)] group-hover:text-[#080b10] inline-flex items-center justify-center text-[var(--ink-bone)] transition-all duration-300 shrink-0">
+                <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M3 8h10M9 4l4 4-4 4" />
+                </svg>
+              </span>
+            </div>
           </a>
 
-          <a
-            href={homeHref}
-            data-magnetic
-            class="pill-bone inline-flex items-center justify-center px-6 py-3 font-mono-hud text-xs font-semibold uppercase tracking-[0.05em]"
-          >
-            {t.clips.caseStudy.backLabel}
-          </a>
+          <div class="mt-6 flex justify-start">
+            <a
+              href={homeHref}
+              class="inline-flex items-center gap-2 font-mono-hud text-xs uppercase tracking-[0.06em] text-[var(--ink-silver)] hover:text-[var(--ink-bone)] transition-colors"
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path d="M13 8H3M7 4L3 8l4 4" />
+              </svg>
+              <span>{t.clips.caseStudy.backLabel}</span>
+            </a>
+          </div>
         </nav>
       </div>
     </section>
   </article>
 </CinemaLayout>
+
+<script>
+  let cleanupClipsVision: (() => void) | null = null;
+
+  const initClipsHeroVision = () => {
+    cleanupClipsVision?.();
+    cleanupClipsVision = null;
+
+    const canvas = document.getElementById('clips-hero-vision') as HTMLCanvasElement | null;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let w = 1;
+    let h = 1;
+    let targetX = 0.68;
+    let camX = 0.68;
+    let inView = true;
+    let rafId = 0;
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      w = Math.max(1, rect.width);
+      h = Math.max(1, rect.height);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+
+    const onMove = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      targetX = Math.max(0.18, Math.min(0.84, (e.clientX - rect.left) / rect.width));
+    };
+
+    const drawBracket = (x: number, y: number, bw: number, bh: number, len: number) => {
+      ctx.beginPath();
+      // Top-left
+      ctx.moveTo(x, y + len);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + len, y);
+      // Top-right
+      ctx.moveTo(x + bw - len, y);
+      ctx.lineTo(x + bw, y);
+      ctx.lineTo(x + bw, y + len);
+      // Bottom-left
+      ctx.moveTo(x, y + bh - len);
+      ctx.lineTo(x, y + bh);
+      ctx.lineTo(x + len, y + bh);
+      // Bottom-right
+      ctx.moveTo(x + bw - len, y + bh);
+      ctx.lineTo(x + bw, y + bh);
+      ctx.lineTo(x + bw, y + bh - len);
+      ctx.stroke();
+    };
+
+    const draw = (now: number) => {
+      rafId = 0;
+      const t = now * 0.001;
+      const autoDrift = 0.66 + Math.sin(t * 0.35) * 0.06;
+      const goalX = reducedMotion ? 0.7 : targetX * 0.72 + autoDrift * 0.28;
+      camX += (goalX - camX) * 0.045;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle cinema rule-of-thirds guides
+      ctx.strokeStyle = 'rgba(242, 244, 247, 0.035)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(w / 3, 0);
+      ctx.lineTo(w / 3, h);
+      ctx.moveTo((w * 2) / 3, 0);
+      ctx.lineTo((w * 2) / 3, h);
+      ctx.moveTo(0, h * 0.34);
+      ctx.lineTo(w, h * 0.34);
+      ctx.stroke();
+
+      // Floating 9:16 active-speaker tracking reticle
+      const frameH = Math.min(h * 0.66, 360);
+      const frameW = frameH * (9 / 16);
+      const fx = camX * w - frameW / 2;
+      const fy = h * 0.14;
+
+      ctx.strokeStyle = 'rgba(233, 180, 76, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(fx, fy, frameW, frameH);
+
+      ctx.strokeStyle = 'rgba(233, 180, 76, 0.42)';
+      ctx.lineWidth = 1.6;
+      drawBracket(fx, fy, frameW, frameH, 16);
+
+      // Subtle YuNet face-lock inner box
+      const faceS = Math.min(frameW * 0.44, 78);
+      const faceX = fx + frameW / 2 - faceS / 2;
+      const faceY = fy + frameH * 0.28 + Math.sin(t * 0.8) * 3;
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
+      ctx.lineWidth = 1.1;
+      drawBracket(faceX, faceY, faceS, faceS, 9);
+
+      if (!reducedMotion && inView) {
+        rafId = requestAnimationFrame(draw);
+      }
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        inView = Boolean(entries[0]?.isIntersecting);
+        if (inView && !reducedMotion && !rafId) {
+          rafId = requestAnimationFrame(draw);
+        }
+      },
+      { threshold: 0.02 }
+    );
+    io.observe(canvas);
+    window.addEventListener('pointermove', onMove, { passive: true });
+
+    if (reducedMotion) {
+      draw(0);
+    } else {
+      rafId = requestAnimationFrame(draw);
+    }
+
+    cleanupClipsVision = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      ro.disconnect();
+      io.disconnect();
+      window.removeEventListener('pointermove', onMove);
+    };
+  };
+
+  if (document.readyState !== 'loading') initClipsHeroVision();
+  document.addEventListener('astro:page-load', initClipsHeroVision);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupClipsVision?.();
+    cleanupClipsVision = null;
+  });
+</script>

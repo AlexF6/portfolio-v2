@@ -136,6 +136,13 @@ const menuLinks = [
       {t.nav.skipToContent}
     </a>
 
+    <!-- Subtle Studio Monochrome Aurora (Deep Slate + Burnished Amber atmospheric depth on dark surfaces) -->
+    <div id="studio-aurora" aria-hidden="true">
+      <div class="aurora-orb aurora-orb-slate"></div>
+      <div class="aurora-orb aurora-orb-amber"></div>
+      <div class="aurora-orb aurora-orb-mist"></div>
+    </div>
+
     <!-- Global Fixed Three.js Stage (Owns Hero & Story cleanly; parks off-screen on text sections) -->
     {
       isHome && (
@@ -496,20 +503,35 @@ const menuLinks = [
       aria-label="Experience controls"
       class="cinema-dock fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-full p-1.5 flex items-center gap-1 text-[0.76rem]"
     >
-      <button
-        type="button"
-        data-audio-toggle
-        aria-pressed="false"
-        title={t.dock.soundOff}
-        aria-label={t.dock.soundOff}
-        data-label-on={t.dock.soundOn}
-        data-label-off={t.dock.soundOff}
-        class="px-2.5 py-1.5 rounded-full hover:text-[var(--accent-amber)] transition-colors cursor-pointer inline-flex items-center gap-1.5"
-      >
-        <span class="audio-eq" aria-hidden="true">
-          <i></i><i></i><i></i><i></i>
-        </span>
-      </button>
+      <div class="dock-audio-group inline-flex items-center" data-audio-enabled="false">
+        <button
+          type="button"
+          data-audio-toggle
+          aria-pressed="false"
+          title={t.dock.soundOff}
+          aria-label={t.dock.soundOff}
+          data-label-on={t.dock.soundOn}
+          data-label-off={t.dock.soundOff}
+          class="px-2.5 py-1.5 rounded-full hover:text-[var(--accent-amber)] transition-colors cursor-pointer inline-flex items-center gap-1.5"
+        >
+          <span class="audio-eq" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+          </span>
+        </button>
+
+        <div class="dock-volume-wrap flex items-center overflow-hidden">
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value="45"
+            data-audio-volume
+            aria-label={isEs ? 'Volumen de música' : 'Music volume'}
+            class="dock-volume-slider"
+          />
+        </div>
+      </div>
 
       <span class="h-3.5 w-[1px] bg-current opacity-15" aria-hidden="true" />
 
@@ -640,9 +662,10 @@ const menuLinks = [
           });
         }, 450, 90);
 
-        // Sync Web Audio controls
+        // Sync Web Audio controls & volume slider
         const syncAudioUi = () => {
           const enabled = ambientAudio.isEnabled();
+          const volPct = Math.round(ambientAudio.getVolume() * 100);
           document.querySelectorAll<HTMLButtonElement>('[data-audio-toggle]').forEach((btn) => {
             btn.setAttribute('aria-pressed', String(enabled));
             const onLbl = btn.getAttribute('data-label-on') || 'Sound on';
@@ -651,6 +674,13 @@ const menuLinks = [
             btn.setAttribute('aria-label', enabled ? onLbl : offLbl);
             const txt = btn.querySelector('[data-audio-label]');
             if (txt) txt.textContent = enabled ? onLbl : offLbl;
+          });
+          document.querySelectorAll<HTMLElement>('.dock-audio-group').forEach((grp) => {
+            grp.setAttribute('data-audio-enabled', String(enabled));
+          });
+          document.querySelectorAll<HTMLInputElement>('[data-audio-volume]').forEach((slider) => {
+            slider.value = String(volPct);
+            slider.style.setProperty('--vol-pct', `${volPct}%`);
           });
         };
 
@@ -662,6 +692,16 @@ const menuLinks = [
           const onClick = () => void ambientAudio.toggle();
           btn.addEventListener('click', onClick);
           pageCleanups.push(() => btn.removeEventListener('click', onClick));
+        });
+
+        document.querySelectorAll<HTMLInputElement>('[data-audio-volume]').forEach((slider) => {
+          const onInput = () => {
+            const pct = Number(slider.value);
+            slider.style.setProperty('--vol-pct', `${pct}%`);
+            ambientAudio.setVolume(pct / 100);
+          };
+          slider.addEventListener('input', onInput);
+          pageCleanups.push(() => slider.removeEventListener('input', onInput));
         });
 
         // Full-Screen Menu Overlay
