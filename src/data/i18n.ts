@@ -96,6 +96,8 @@ export interface LocalizedContent {
     status: string;
     summaryPrefix: string;
     summarySuffix: string;
+    liveApp: string;
+    viewGithub: string;
     openCase: string;
     subMeta: string;
     throughputTitle: string;
@@ -216,9 +218,9 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
       coverStudioTitle: 'Cover Studio Case Study — Alexsander González',
       coverStudioDescription:
         'Technical case study for Cover Studio: native Rust WASAPI/ASIO audio engine, Tauri v2, Web AudioWorklet, and PyTorch-free ONNX DirectML stem separation.',
-      clipsTitle: 'Clips Case Study — Alexsander González',
+      clipsTitle: 'Clip Studio Case Study — Alexsander González',
       clipsDescription:
-        'Technical case study for Clips: 100% local Python, FFmpeg, Faster-Whisper, whisper.cpp Vulkan GPU acceleration (~8× realtime), and YuNet ONNX face tracking.',
+        'Technical case study for Clip Studio: live browser ONNX WebAssembly video-to-shorts studio plus 100% local Python, FFmpeg, whisper.cpp Vulkan GPU (~8× realtime), and YuNet ONNX face tracking.',
     },
     nav: {
       skipToContent: 'Skip to main content',
@@ -409,19 +411,21 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
             coverage: 'Strict typecheck across Prepare, Play, and Studio screens',
           },
         ],
-        nextLabel: 'Next: Clips Case Study',
+        nextLabel: 'Next: Clip Studio Case Study',
       },
     },
     clips: {
-      title: 'CLIPS',
+      title: 'CLIP STUDIO',
       fullTitle: 'Programmatic Video-to-Shorts Studio',
-      status: 'Private Repository · Case Study',
+      status: 'Live Web App · Open Source',
       summaryPrefix:
-        'Local Python + FFmpeg + OpenCV video-to-shorts studio shipped as both a scriptable CLI and an interactive web workbench (',
+        'Zero-backend browser studio (React + ONNX Runtime Web WASM YuNet + MediaRecorder export) paired with a 100% local Python + FFmpeg + Vulkan CLI & workbench (',
       summarySuffix:
-        ') with autopilot highlight detection, magnetic word-snapped timeline, and editable subtitle dictionaries.',
+        ') featuring autopilot highlights, magnetic word-snapped timeline, and editable subtitle dictionaries.',
+      liveApp: 'Open Live App',
+      viewGithub: 'GitHub',
       openCase: 'Open Case Study',
-      subMeta: 'Private Repository · 8 Framing Engines',
+      subMeta: 'Live Browser ONNX · 8 Framing Engines',
       throughputTitle: 'Measured Throughput',
       throughputSub: 'Vulkan GPU · small',
       throughputNote:
@@ -458,21 +462,21 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
         },
       ],
       specs: [
-        { label: 'Execution', value: '100% Local · Zero API Keys' },
+        { label: 'Execution', value: '100% Local · Browser ONNX WASM + Python' },
         { label: 'GPU Throughput', value: '~8× Realtime Vulkan GPU vs ~3× CPU' },
-        { label: 'Computer Vision', value: 'YuNet ONNX Face Tracking (smart_crop)' },
-        { label: 'Surfaces', value: 'Python CLI (clip.py) + Web GUI (:8765)' },
+        { label: 'Computer Vision', value: 'YuNet ONNX Face Tracking (Web + Python)' },
+        { label: 'Surfaces', value: 'Live Web App · Python CLI · FastAPI :8765' },
       ],
       caseStudy: {
         intro:
-          '100% local Python + FFmpeg + OpenCV video-to-shorts studio (CLI and Web GUI) transforming long-form recordings into 9:16, 4:5, or 1:1 clips with word-level dynamic subtitles, automatic highlight detection, and YuNet ONNX face tracking.',
+          'Dual-runtime video-to-shorts studio: try it live in the browser with self-hosted ONNX Runtime Web (WASM) YuNet face tracking and client-side MP4/WebM export, or run the 100% local Python + FFmpeg + whisper.cpp Vulkan GPU engine for ~8× realtime batch clipping.',
         gpuHeading: 'Local GPU Transcription & Automatic Fallback',
         speedupBadge: '~2.6× Speedup',
         gpuNote:
           'Configured via engines.yaml using whisper.cpp + Vulkan (AMD, NVIDIA, Intel) with automatic GGML download and transparent CPU fallback.',
-        guiTitle: 'Web Workbench · clip.py gui (:8765)',
+        guiTitle: 'Live Browser ONNX Studio & Local FastAPI (:8765)',
         guiBody:
-          'Drag-and-drop video library, waveform + word-level timeline with automatic word-boundary snapping (Alt to override, F to expand full sentences), live 9:16 subtitle preview (presets.yaml), autopilot highlight rendering, real progress telemetry, and cancellation.',
+          'Runs client-side at clip-studio-lac.vercel.app with onnxruntime-web WASM YuNet face tracking, live 16:9/9:16 monitors, CV reticle, TikTok/Reels/Shorts safe zones, bundled demos or drag-and-drop MP4/WebM, real-time Canvas + MediaRecorder export, .ass download, and seamless local FastAPI (:8765) rendering.',
         dictTitle: 'Subtitle Editing & Dictionary · corrections.yaml',
         dictBody:
           'Double-click inline phrase edits plus persistent dictionary replacements and filler-word cleanup applied identically across both the Web GUI and CLI pipelines, backed by cached JSON transcripts and .ass tracks.',
@@ -674,13 +678,13 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
           body: '100% local whisper.cpp Vulkan GPU acceleration plus YuNet ONNX speaker tracking across 9:16, 4:5, and 1:1.',
           shape: 'hourglass',
           actionType: 'clips',
-          actionLabel: 'Open Clips Case Study',
+          actionLabel: 'Open Clip Studio Case Study',
         },
         {
           num: '04',
           tag: 'SELECTED BUILDS',
           headline: 'Tools & interfaces people feel.',
-          body: 'Cover Studio · Clips · SPOT-AI (Astro + Three.js) · NANA Beauty.',
+          body: 'Cover Studio · Clip Studio · SPOT-AI (Astro + Three.js) · NANA Beauty.',
           shape: 'planets',
           actionType: 'planets',
           actionLabel: 'Pick a project to open',
@@ -723,7 +727,7 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
       steps: [
         { num: '01', title: 'Share the idea or technical challenge', sub: 'By email or LinkedIn' },
         { num: '02', title: 'Direct reply from me', sub: 'Honest technical context & feedback' },
-        { num: '03', title: 'Walk through the architecture', sub: 'Live demo of Cover Studio, Clips & tooling' },
+        { num: '03', title: 'Walk through the architecture', sub: 'Live demo of Cover Studio, Clip Studio & tooling' },
       ],
     },
     ruler: [
@@ -746,9 +750,9 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
       coverStudioTitle: 'Caso de estudio: Cover Studio — Alexsander González',
       coverStudioDescription:
         'Caso de estudio técnico de Cover Studio: motor nativo Rust WASAPI/ASIO, Tauri v2, Web AudioWorklet y separación de 6 stems en ONNX DirectML sin PyTorch.',
-      clipsTitle: 'Caso de estudio: Clips — Alexsander González',
+      clipsTitle: 'Caso de estudio: Clip Studio — Alexsander González',
       clipsDescription:
-        'Caso de estudio técnico de Clips: estudio 100 % local con Python, FFmpeg, Faster-Whisper, whisper.cpp Vulkan (~8× tiempo real) y seguimiento facial YuNet ONNX.',
+        'Caso de estudio técnico de Clip Studio: estudio web en vivo con ONNX WebAssembly en el navegador más motor 100 % local con Python, FFmpeg, whisper.cpp Vulkan (~8× tiempo real) y seguimiento facial YuNet ONNX.',
     },
     nav: {
       skipToContent: 'Ir al contenido principal',
@@ -939,19 +943,21 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
             coverage: 'Chequeo estricto de tipos en las pantallas Prepare, Play y Studio',
           },
         ],
-        nextLabel: 'Siguiente: Caso de estudio Clips',
+        nextLabel: 'Siguiente: Caso de estudio Clip Studio',
       },
     },
     clips: {
-      title: 'CLIPS',
+      title: 'CLIP STUDIO',
       fullTitle: 'Estudio programático de vídeo a shorts',
-      status: 'Repositorio privado · Caso de estudio',
+      status: 'App web en vivo · Código abierto',
       summaryPrefix:
-        'Estudio local en Python + FFmpeg + OpenCV disponible tanto en CLI como en interfaz web (',
+        'Estudio web sin backend (React + ONNX Runtime Web WASM YuNet + exportación MediaRecorder) acompañado del motor 100 % local en Python + FFmpeg + Vulkan (',
       summarySuffix:
-        ') con piloto automático de mejores momentos, timeline ajustado por palabras y diccionario editable de subtítulos.',
+        ') con piloto automático de mejores momentos, timeline magnético por palabras y diccionario editable de subtítulos.',
+      liveApp: 'Abrir app en vivo',
+      viewGithub: 'GitHub',
       openCase: 'Abrir caso de estudio',
-      subMeta: 'Repositorio privado · 8 motores de encuadre',
+      subMeta: 'ONNX en navegador · 8 motores de encuadre',
       throughputTitle: 'Benchmark medido',
       throughputSub: 'Vulkan GPU · modelo small',
       throughputNote:
@@ -988,21 +994,21 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
         },
       ],
       specs: [
-        { label: 'Ejecución', value: '100 % local · Cero claves de API' },
+        { label: 'Ejecución', value: '100 % local · ONNX WASM web + Python' },
         { label: 'Velocidad GPU', value: '~8× tiempo real Vulkan GPU vs ~3× CPU' },
-        { label: 'Visión por computador', value: 'Seguimiento facial YuNet ONNX (smart_crop)' },
-        { label: 'Superficies', value: 'CLI Python (clip.py) + Web GUI (:8765)' },
+        { label: 'Visión por computador', value: 'Seguimiento facial YuNet ONNX (Web + Python)' },
+        { label: 'Superficies', value: 'App web en vivo · CLI Python · FastAPI :8765' },
       ],
       caseStudy: {
         intro:
-          'Estudio 100 % local en Python + FFmpeg + OpenCV (CLI y Web GUI) que transforma vídeos largos en clips 9:16, 4:5 o 1:1 con subtítulos dinámicos palabra por palabra, búsqueda automática de momentos clave y seguimiento facial YuNet ONNX.',
+          'Estudio dual de vídeo a shorts: pruébalo en vivo en el navegador con seguimiento facial YuNet en ONNX Runtime Web (WASM) y exportación MP4/WebM local en cliente, o usa el motor 100 % local en Python + FFmpeg + whisper.cpp Vulkan GPU (~8× tiempo real).',
         gpuHeading: 'Transcripción local por GPU y fallback automático',
         speedupBadge: '~2.6× más rápido',
         gpuNote:
           'Configurado con engines.yaml usando whisper.cpp + Vulkan (AMD, NVIDIA, Intel), descarga automática de modelos GGML y retorno transparente a CPU si la GPU falla.',
-        guiTitle: 'Interfaz web · clip.py gui (:8765)',
+        guiTitle: 'Estudio Web ONNX en vivo y FastAPI local (:8765)',
         guiBody:
-          'Biblioteca con subida por arrastre, timeline con forma de onda y ajuste magnético a palabras (Alt para desactivar, F para ampliar frases), vista previa 9:16 en vivo (presets.yaml), piloto automático, progreso real y cancelación de cola.',
+          'Corre 100 % en cliente en clip-studio-lac.vercel.app con YuNet en onnxruntime-web WASM, monitores 16:9/9:16 en vivo, retícula CV, zonas seguras de TikTok/Reels/Shorts, demos incluidos o subida por arrastre, exportación real con Canvas + MediaRecorder, descarga .ass y modo local FastAPI (:8765).',
         dictTitle: 'Edición de subtítulos y diccionario · corrections.yaml',
         dictBody:
           'Edición en línea con doble clic más reemplazos persistentes y limpieza de muletillas aplicados igual en la GUI y en la CLI, sobre caché de transcripciones JSON y pistas .ass.',
@@ -1204,13 +1210,13 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
           body: 'whisper.cpp con Vulkan en GPU 100 % local más seguimiento facial YuNet ONNX en 9:16, 4:5 y 1:1.',
           shape: 'hourglass',
           actionType: 'clips',
-          actionLabel: 'Abrir caso de estudio Clips',
+          actionLabel: 'Abrir caso de estudio Clip Studio',
         },
         {
           num: '04',
           tag: 'PROYECTOS SELECCIONADOS',
           headline: 'Herramientas que se sienten vivas.',
-          body: 'Cover Studio · Clips · SPOT-AI (Astro + Three.js) · NANA Beauty.',
+          body: 'Cover Studio · Clip Studio · SPOT-AI (Astro + Three.js) · NANA Beauty.',
           shape: 'planets',
           actionType: 'planets',
           actionLabel: 'Elige un proyecto para abrir',
@@ -1253,7 +1259,7 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
       steps: [
         { num: '01', title: 'Cuéntame la idea o reto técnico', sub: 'Por email o LinkedIn' },
         { num: '02', title: 'Respuesta directa mía', sub: 'Contexto técnico claro y sin rodeos' },
-        { num: '03', title: 'Recorramos la arquitectura', sub: 'Demo en vivo de Cover Studio, Clips y tooling' },
+        { num: '03', title: 'Recorramos la arquitectura', sub: 'Demo en vivo de Cover Studio, Clip Studio y tooling' },
       ],
     },
     ruler: [

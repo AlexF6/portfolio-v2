@@ -126,22 +126,24 @@ export const COVER_STUDIO = {
 export const CLIPS_STUDIO = {
   index: '02',
   slug: 'clips',
-  title: 'CLIPS',
+  title: 'CLIP STUDIO',
   fullTitle: 'Programmatic Video-to-Shorts Studio',
-  status: 'Private Repository · Case Study',
+  status: 'Live Web App · Open Source',
   href: '/projects/clips',
+  liveUrl: 'https://clip-studio-lac.vercel.app/',
+  repoUrl: 'https://github.com/AlexF6/clip-studio',
   highlightMetric: '~8× Realtime',
-  highlightDetail: 'Vulkan GPU · YuNet ONNX Smart Crop · FFmpeg + Whisper',
+  highlightDetail: 'Browser ONNX WASM · Vulkan GPU · YuNet Smart Crop · FFmpeg',
   aspectRatios: ['9:16', '4:5', '1:1'],
   benchmarks: [
     { label: 'whisper.cpp + Vulkan (GPU)', speed: '~8× realtime', ratio: 100 },
     { label: 'Faster-Whisper CPU fallback', speed: '~3× realtime', ratio: 37.5 },
   ],
   specs: [
-    { label: 'Execution', value: '100% Local · Zero API Keys' },
+    { label: 'Execution', value: '100% Local · Browser ONNX WASM + Python' },
     { label: 'GPU Throughput', value: '~8× Realtime Vulkan GPU vs ~3× CPU' },
-    { label: 'Computer Vision', value: 'YuNet ONNX Face Tracking (smart_crop)' },
-    { label: 'Surfaces', value: 'Python CLI (clip.py) + Web GUI (:8765)' },
+    { label: 'Computer Vision', value: 'YuNet ONNX Face Tracking (Web + Python)' },
+    { label: 'Surfaces', value: 'Live Web App · Python CLI · FastAPI :8765' },
   ],
   framingModes: [
     {

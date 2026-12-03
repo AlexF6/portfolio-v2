@@ -1,9 +1,10 @@
 ---
 import { Image } from 'astro:assets';
-import { COVER_STUDIO } from '../data/portfolio';
+import { COVER_STUDIO, CLIPS_STUDIO } from '../data/portfolio';
 import { getContent, localizedPath, type Locale } from '../data/i18n';
 
 import coverLiveImg from '../assets/images/projects/cover-studio-live.png';
+import clipLiveImg from '../assets/images/projects/clip-studio-live.png';
 import spotAiImg from '../assets/images/projects/proj4.webp';
 import nanaImg from '../assets/images/projects/proj2.webp';
 
@@ -58,6 +59,20 @@ const arcProjects = [
     domain: 'cover-studio-xi.vercel.app',
     img: coverLiveImg,
     alt: 'Cover Studio live web interface',
+  },
+  {
+    num: '04',
+    title: 'Clip Studio Web',
+    subtitle: isEs ? 'Estudio web de shorts con YuNet ONNX' : 'Browser ONNX Video-to-Shorts Studio',
+    description: isEs
+      ? 'Estudio de encuadre 9:16 en cliente con detección facial YuNet en WebAssembly, timeline por palabras, subtítulos dinámicos y exportación MP4/WebM.'
+      : 'Zero-backend 9:16 cutting room running YuNet ONNX face tracking in WebAssembly with word-snapped timeline, dynamic captions, and client-side MP4/WebM export.',
+    stack: ['React', 'TypeScript', 'ONNX WASM', 'Canvas'],
+    liveUrl: CLIPS_STUDIO.liveUrl,
+    repoUrl: CLIPS_STUDIO.repoUrl,
+    domain: 'clip-studio-lac.vercel.app',
+    img: clipLiveImg,
+    alt: 'Clip Studio live web interface with YuNet ONNX face tracking and 9:16 preview',
   },
 ];
 
@@ -244,12 +259,13 @@ const arcMetaJson = JSON.stringify(
     >
       <!-- Editorial Copy Column -->
       <div class="lg:col-span-5 flex flex-col items-start order-2 lg:order-1">
-        <span class="font-mono-hud text-xs text-[var(--accent-amber)]">
-          {t.clips.status}
-        </span>
+        <div class="inline-flex items-center gap-2 text-xs text-[var(--ink-silver)]">
+          <span class="w-2 h-2 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+          <span>{t.clips.status}</span>
+        </div>
 
         <h3 class="mt-3 type-monumental text-4xl sm:text-5xl text-[var(--ink-bone)]">
-          Clips
+          Clip Studio
         </h3>
 
         <p class="mt-4 text-sm sm:text-base leading-relaxed text-[var(--ink-silver)]">
@@ -262,17 +278,26 @@ const arcMetaJson = JSON.stringify(
             <dd class="mt-1 font-mono-hud text-lg font-bold text-[var(--accent-amber)]">~8× realtime</dd>
           </div>
           <div>
-            <dt class="text-xs text-[var(--ink-muted)]">{isEs ? 'Motores de encuadre' : 'Framing engines'}</dt>
+            <dt class="text-xs text-[var(--ink-muted)]">{isEs ? 'ONNX en navegador' : 'Browser ONNX'}</dt>
             <dd class="mt-1 font-mono-hud text-lg font-bold text-[var(--ink-bone)]">8 modes · 9:16</dd>
           </div>
         </dl>
 
         <div class="mt-7 flex flex-wrap items-center gap-3">
           <a
-            href={clipsHref}
+            href={CLIPS_STUDIO.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
             data-magnetic
-            data-cursor-label={isEs ? 'Caso' : 'Case study'}
+            data-cursor-label={isEs ? 'En vivo' : 'Live app'}
             class="pill-bone px-5 py-2.5 text-xs sm:text-sm"
+          >
+            {t.clips.liveApp} ↗
+          </a>
+          <a
+            href={clipsHref}
+            data-cursor-label={isEs ? 'Caso' : 'Case study'}
+            class="pill-ghost px-4 py-2.5 text-xs sm:text-sm"
           >
             {t.clips.openCase}
           </a>
@@ -282,43 +307,46 @@ const arcMetaJson = JSON.stringify(
           >
             {isEs ? 'Probar encuadre 9:16 →' : 'Try 9:16 tracker →'}
           </a>
+          <a
+            href={CLIPS_STUDIO.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-xs sm:text-sm text-[var(--ink-silver)] hover:text-[var(--ink-bone)] px-2 py-2 transition-colors"
+          >
+            {t.clips.viewGithub} ↗
+          </a>
         </div>
       </div>
 
-      <!-- Authentic Studio CLI + Pipeline Architecture Plate (Honest visual — no fake screenshots) -->
+      <!-- Real Live Product Screenshot Plate (matches Cover Studio) -->
       <div class="lg:col-span-7 order-1 lg:order-2" data-tilt-plate>
         <a
-          href={clipsHref}
-          data-cursor-label={isEs ? 'Ver caso' : 'Read case'}
-          class="group block rounded-2xl overflow-hidden border border-[var(--border-hairline)] hover:border-[var(--accent-amber)] transition-colors bg-[#0b0f17] p-6 sm:p-8"
+          href={CLIPS_STUDIO.liveUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-cursor-label={isEs ? 'Abrir app' : 'Open app'}
+          class="group block rounded-2xl overflow-hidden border border-[var(--border-hairline)] hover:border-[var(--accent-amber)] transition-colors bg-[var(--bg-stage)]"
         >
-          <div class="flex items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)] font-mono-hud text-[0.72rem] text-[var(--ink-silver)]">
-            <span>clip.py · local pipeline · zero API keys</span>
-            <span class="text-[var(--accent-amber)]">Vulkan GPU · Local</span>
+          <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-subtle)] text-xs text-[var(--ink-silver)]">
+            <span class="inline-flex items-center gap-2 font-mono-hud text-[0.72rem]">
+              <span class="w-2 h-2 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+              <span>clip-studio-lac.vercel.app</span>
+            </span>
+            <span class="text-[var(--accent-amber)] group-hover:underline">
+              {t.clips.liveApp} ↗
+            </span>
           </div>
-
-          <pre class="mt-5 font-mono-hud text-xs sm:text-[0.8rem] leading-relaxed text-[var(--ink-bone)] overflow-x-auto"><code><span class="text-[var(--ink-muted)]">$</span> python clip.py auto interview.mp4 \
-    <span class="text-[var(--accent-amber)]">--mode</span> smart_crop \
-    <span class="text-[var(--accent-amber)]">--aspect</span> 9:16 \
-    <span class="text-[var(--accent-amber)]">--preset</span> hormozi \
-    <span class="text-[var(--accent-amber)]">--engine</span> whisper-vulkan</code></pre>
-
-          <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="rounded-xl bg-[#070a0f] border border-[var(--border-subtle)] p-4">
-              <span class="font-mono-hud text-[0.68rem] text-[var(--accent-amber)]">01 · ASR</span>
-              <p class="mt-1.5 text-sm font-semibold text-[var(--ink-bone)]">whisper.cpp Vulkan</p>
-              <p class="mt-1 text-xs text-[var(--ink-silver)]">~8× vs ~3× CPU with automatic fallback.</p>
-            </div>
-            <div class="rounded-xl bg-[#070a0f] border border-[var(--border-subtle)] p-4">
-              <span class="font-mono-hud text-[0.68rem] text-[var(--accent-amber)]">02 · CV</span>
-              <p class="mt-1.5 text-sm font-semibold text-[var(--ink-bone)]">YuNet ONNX</p>
-              <p class="mt-1 text-xs text-[var(--ink-silver)]">Smooth active-speaker vertical camera pan.</p>
-            </div>
-            <div class="rounded-xl bg-[#070a0f] border border-[var(--border-subtle)] p-4">
-              <span class="font-mono-hud text-[0.68rem] text-[var(--accent-amber)]">03 · GUI</span>
-              <p class="mt-1.5 text-sm font-semibold text-[var(--ink-bone)]">Workbench :8765</p>
-              <p class="mt-1 text-xs text-[var(--ink-silver)]">Word-snapped timeline &amp; corrections.yaml.</p>
-            </div>
+          <div class="overflow-hidden aspect-[16/10] bg-[#06090e]">
+            <Image
+              src={clipLiveImg}
+              alt="Clip Studio web interface running YuNet ONNX face tracking with 9:16 Smart Crop preview and word-snapped timeline"
+              widths={[420, 640, 960, 1280]}
+              sizes="(max-width: 1024px) 100vw, 56vw"
+              quality={80}
+              class="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         </a>
       </div>

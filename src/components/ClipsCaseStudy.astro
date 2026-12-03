@@ -1,7 +1,10 @@
 ---
+import { Image } from 'astro:assets';
 import CinemaLayout from '../layouts/CinemaLayout.astro';
 import ClipsTrackerDemo from './ClipsTrackerDemo.astro';
+import { CLIPS_STUDIO } from '../data/portfolio';
 import { getContent, localizedPath, type Locale } from '../data/i18n';
+import clipLiveImg from '../assets/images/projects/clip-studio-live.png';
 
 export interface Props {
   locale?: Locale;
@@ -57,7 +60,7 @@ const coverHref = localizedPath('/projects/cover-studio', locale);
           </a>
 
           <div class="inline-flex items-center gap-2.5 font-mono-hud text-xs text-[var(--ink-silver)]">
-            <span class="w-2 h-2 rounded-full bg-[var(--accent-amber)] animate-pulse" aria-hidden="true" />
+            <span class="w-2 h-2 rounded-full bg-[var(--signal-live)] animate-pulse" aria-hidden="true" />
             <span class="text-[var(--accent-amber)]">{t.clips.status}</span>
           </div>
         </div>
@@ -81,17 +84,30 @@ const coverHref = localizedPath('/projects/cover-studio', locale);
 
           <div class="lg:col-span-4 flex flex-wrap lg:justify-end gap-3">
             <a
-              href="#interactive-demo"
+              href={CLIPS_STUDIO.liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               data-magnetic
+              data-cursor-label={isEs ? 'Abrir app' : 'Live app'}
               class="pill-bone inline-flex items-center gap-2 px-5 py-3 text-xs sm:text-sm"
+            >
+              <span>{t.clips.liveApp}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              href="#interactive-demo"
+              class="pill-ghost inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm"
             >
               <span>{isEs ? 'Probar encuadre 9:16 ↓' : 'Try 9:16 tracker ↓'}</span>
             </a>
             <a
-              href="#clips-cli-heading"
+              href={CLIPS_STUDIO.repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-cursor-label="GitHub"
               class="pill-ghost inline-flex items-center gap-2 px-4 py-3 text-xs sm:text-sm"
             >
-              <span>{isEs ? 'Ver CLI ↓' : 'Inspect CLI ↓'}</span>
+              <span>{t.clips.viewGithub} ↗</span>
             </a>
           </div>
         </div>
@@ -111,6 +127,44 @@ const coverHref = localizedPath('/projects/cover-studio', locale);
             ))
           }
         </dl>
+
+        <!-- Floating Borderless 3D Tilt-Plate Stage Preview -->
+        <div class="relative mt-12 lg:mt-16" data-tilt-plate>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute -inset-8 -z-10 opacity-80"
+            style="background: radial-gradient(60% 55% at 50% 50%, rgba(233, 180, 76, 0.14), rgba(242, 244, 247, 0.04) 48%, transparent 74%);"
+          ></div>
+          <a
+            href={CLIPS_STUDIO.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-cursor-label={isEs ? 'Abrir app' : 'Open app'}
+            class="group block rounded-2xl sm:rounded-3xl overflow-hidden border border-[rgba(242,244,247,0.14)] hover:border-[var(--accent-amber)]/65 bg-[#06090f] shadow-[0_36px_110px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.12)] transition-all duration-500"
+          >
+            <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-[rgba(242,244,247,0.07)] bg-[#080c13]/85 font-mono-hud text-[0.72rem] text-[var(--ink-silver)]">
+              <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[var(--signal-live)]" aria-hidden="true" />
+                <span>clip-studio-lac.vercel.app</span>
+              </span>
+              <span class="text-[var(--accent-amber)] group-hover:translate-x-0.5 transition-transform">
+                {t.clips.liveApp} ↗
+              </span>
+            </div>
+            <div class="overflow-hidden aspect-[16/10] bg-[#06090e]">
+              <Image
+                src={clipLiveImg}
+                alt="Clip Studio live web app running YuNet ONNX face tracking in WebAssembly with 9:16 Smart Crop preview"
+                widths={[640, 960, 1280, 1600]}
+                sizes="(max-width: 1360px) 100vw, 1280px"
+                quality={85}
+                class="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.025]"
+                loading="eager"
+                decoding="async"
+              />
+            </div>
+          </a>
+        </div>
       </div>
     </header>
 
@@ -134,7 +188,7 @@ const coverHref = localizedPath('/projects/cover-studio', locale);
             02 · {isEs ? 'Aceleración GPU y estudio local' : 'GPU acceleration & local workbench'}
           </span>
           <span class="font-mono-hud text-xs text-[var(--ink-sand-secondary)]">
-            Vulkan GPU · Local · :8765
+            Browser ONNX · Vulkan GPU · :8765
           </span>
         </div>
 
