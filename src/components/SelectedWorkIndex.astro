@@ -6,7 +6,7 @@ import { getContent, localizedPath, type Locale } from '../data/i18n';
 import coverLiveImg from '../assets/images/projects/cover-studio-live.png';
 import clipLiveImg from '../assets/images/projects/clip-studio-live.png';
 import spotAiImg from '../assets/images/projects/proj4.webp';
-import nanaImg from '../assets/images/projects/proj2.webp';
+import nanaImg from '../assets/images/projects/nana-beauty-live.png';
 
 export interface Props {
   locale?: Locale;
@@ -42,9 +42,9 @@ const arcProjects = [
     stack: nanaProject.stack,
     liveUrl: nanaProject.liveUrl,
     repoUrl: nanaProject.repoUrl,
-    domain: 'nana-makeup.vercel.app',
+    domain: 'dear-nana.alexf6.stream',
     img: nanaImg,
-    alt: 'NANA Beauty editorial makeup storefront',
+    alt: 'NANA Beauty full-stack cosmetics e-commerce storefront',
   },
   {
     num: '03',
@@ -553,7 +553,7 @@ const arcMetaJson = JSON.stringify(
     description: string;
     stack: string[];
     liveUrl: string;
-    repoUrl: string;
+    repoUrl?: string;
     domain: string;
   }
 
@@ -647,7 +647,15 @@ const arcMetaJson = JSON.stringify(
         if (titleEl) titleEl.textContent = item.title;
         if (descEl) descEl.textContent = item.description;
         if (liveEl) liveEl.href = item.liveUrl;
-        if (repoEl) repoEl.href = item.repoUrl;
+        if (repoEl) {
+          if (item.repoUrl) {
+            repoEl.href = item.repoUrl;
+            repoEl.classList.remove('hidden');
+          } else {
+            repoEl.removeAttribute('href');
+            repoEl.classList.add('hidden');
+          }
+        }
         if (stackEl) {
           stackEl.innerHTML = item.stack
             .map(

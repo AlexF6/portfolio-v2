@@ -11,7 +11,7 @@ export interface SupportingProject {
   description: string;
   stack: string[];
   liveUrl: string;
-  repoUrl: string;
+  repoUrl?: string;
   imageKey: 'spot-ai' | 'nana-beauty';
 }
 
@@ -191,12 +191,11 @@ export const SUPPORTING_PROJECTS: SupportingProject[] = [
     id: 'nana-beauty',
     index: '03.B',
     title: 'NANA Beauty',
-    subtitle: 'Editorial Punk/Goth Storefront',
+    subtitle: 'Full-Stack E-Commerce · Clean Architecture',
     description:
-      'Expressive makeup storefront landing page built around sharp visual art direction, responsive composition, and lightweight static delivery.',
-    stack: ['Astro', 'TypeScript', 'Tailwind CSS'],
-    liveUrl: 'https://nana-makeup.vercel.app',
-    repoUrl: 'https://github.com/AlexF6/nana-makeup',
+      'Full-stack cosmetics & skincare monorepo built with Next.js 15, NestJS 11, Prisma 7, and PostgreSQL—featuring SKU shade variants, HttpOnly sessions, optimistic cart, admin CMS, and Wompi payments.',
+    stack: ['Next.js 15', 'NestJS 11', 'Prisma', 'PostgreSQL', 'Wompi'],
+    liveUrl: 'https://dear-nana.alexf6.stream/',
     imageKey: 'nana-beauty',
   },
 ];

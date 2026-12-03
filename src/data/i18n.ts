@@ -134,7 +134,7 @@ export interface LocalizedContent {
       description: string;
       stack: string[];
       liveUrl: string;
-      repoUrl: string;
+      repoUrl?: string;
       imageKey: 'spot-ai' | 'nana-beauty';
     }[];
   };
@@ -516,12 +516,11 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
         {
           id: 'nana-beauty',
           title: 'NANA Beauty',
-          subtitle: 'Editorial Punk/Goth Storefront',
+          subtitle: 'Full-Stack E-Commerce · Clean Architecture',
           description:
-            'Expressive makeup storefront landing page built around sharp visual art direction, responsive composition, and lightweight static delivery.',
-          stack: ['Astro', 'TypeScript', 'Tailwind CSS'],
-          liveUrl: 'https://nana-makeup.vercel.app',
-          repoUrl: 'https://github.com/AlexF6/nana-makeup',
+            'Full-stack cosmetics & skincare monorepo built with Next.js 15, NestJS 11, Prisma 7, and PostgreSQL—featuring SKU shade variants, HttpOnly sessions, optimistic cart, admin CMS, and Wompi payments.',
+          stack: ['Next.js 15', 'NestJS 11', 'Prisma', 'PostgreSQL', 'Wompi'],
+          liveUrl: 'https://dear-nana.alexf6.stream/',
           imageKey: 'nana-beauty',
         },
       ],
@@ -1048,12 +1047,11 @@ export const CONTENT: Record<Locale, LocalizedContent> = {
         {
           id: 'nana-beauty',
           title: 'NANA Beauty',
-          subtitle: 'Landing editorial punk/goth',
+          subtitle: 'E-Commerce Full-Stack · Clean Architecture',
           description:
-            'Landing page de tienda de maquillaje construida con dirección de arte marcada, composición responsive y entrega estática ligera.',
-          stack: ['Astro', 'TypeScript', 'Tailwind CSS'],
-          liveUrl: 'https://nana-makeup.vercel.app',
-          repoUrl: 'https://github.com/AlexF6/nana-makeup',
+            'Monorepo full-stack de cosméticos y skincare con Next.js 15, NestJS 11, Prisma 7 y PostgreSQL: variantes por tono/SKU, sesiones HttpOnly, carrito optimista, panel /admin y pagos Wompi.',
+          stack: ['Next.js 15', 'NestJS 11', 'Prisma', 'PostgreSQL', 'Wompi'],
+          liveUrl: 'https://dear-nana.alexf6.stream/',
           imageKey: 'nana-beauty',
         },
       ],
